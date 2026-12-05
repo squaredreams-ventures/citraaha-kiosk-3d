@@ -86,8 +86,8 @@ function init(): void {
   controls.rotateSpeed = 0.72;
   controls.zoomSpeed = 0.9;
   controls.panSpeed = 0.75;
-  controls.minDistance = 2.15;
-  controls.maxDistance = 17.5;
+  controls.minDistance = 1.45;
+  controls.maxDistance = 14.5;
   controls.minPolarAngle = 0.08;
   controls.maxPolarAngle = Math.PI / 2 - 0.045;
   controls.autoRotate = false;

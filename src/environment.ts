@@ -452,55 +452,55 @@ export function createAirportEnvironment(
 
   // PRIMARY KEY LIGHT (~27.5 ft / 8.4m high — primary sculptural shadow-casting key)
   const keyLight = createHighCeilingSpot(
-    [-4.8, 8.4, 5.8],
-    [0, 1.0, 0],
+    [-3.8, 8.4, 4.6],
+    [0, 0.95, 0],
     '#fff2dc',
-    185,
-    Math.PI / 5.2,
+    175,
+    Math.PI / 6.2,
     0.58,
     true
   );
 
-  // FOCUS LIGHT 1 (~27.2 ft / 8.3m): Central Live Juicing Core & Stacked Valencia Oranges
+  // FOCUS LIGHT 1 (~27.2 ft / 8.3m): Rear-Arc Live Juicing Core & Stacked Valencia Oranges
   const focusJuicers = createHighCeilingSpot(
-    [0.2, 8.3, 1.2],
-    [0, 1.25, 0.1],
+    [0.15, 8.3, 0.6],
+    [0, 1.35, -1.15],
     '#fff4e2',
-    120,
-    Math.PI / 8.5,
+    115,
+    Math.PI / 10.5,
     0.65,
     false
   );
 
   // FOCUS LIGHT 2 (~26.2 ft / 8.0m): Front Curved Counter, citraaha: Signage & Honey-Oak Deck
   const focusFront = createHighCeilingSpot(
-    [1.8, 8.0, 4.8],
-    [0, 0.72, 2.0],
+    [1.4, 8.0, 3.9],
+    [0, 0.72, 1.45],
     '#ffe8c4',
     115,
-    Math.PI / 8.0,
+    Math.PI / 9.5,
     0.62,
     false
   );
 
   // FOCUS LIGHT 3 (~26.6 ft / 8.1m): Double-Sided Edge-Lit Woven Jute Icon Sculpture on Glass Shell
   const focusJute = createHighCeilingSpot(
-    [-0.9, 8.1, 1.6],
-    [0, 1.9, -2.75],
+    [-0.65, 8.1, 1.25],
+    [0, 1.82, -1.65],
     '#ffe9c8',
-    130,
-    Math.PI / 8.5,
+    125,
+    Math.PI / 10.5,
     0.62,
     false
   );
 
   // FOCUS LIGHT 4 (~26.9 ft / 8.2m): Rear Counter, Brushed Gold Rails & Grab-and-Go Bottles Rim
   const focusRim = createHighCeilingSpot(
-    [4.6, 8.2, -3.6],
-    [0.7, 1.15, -0.3],
+    [3.8, 8.2, -3.1],
+    [0.5, 1.15, -0.2],
     '#ffeed6',
-    110,
-    Math.PI / 7.5,
+    105,
+    Math.PI / 8.8,
     0.68,
     false
   );

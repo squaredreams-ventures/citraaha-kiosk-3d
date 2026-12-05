@@ -49,8 +49,8 @@ export interface KioskVariationBuild {
   hotspots: HotspotSpec[];
 }
 
-// Re-project world-space XZ UVs cleanly so oak planks & terrazzo stay uniform
-function applyPlanarXZUVs(geo: THREE.BufferGeometry, scale = 0.28): void {
+// Re-project world-space XZ UVs cleanly so oak planks stay uniform
+function applyPlanarXZUVs(geo: THREE.BufferGeometry, scale = 0.34): void {
   const pos = geo.attributes.position;
   const uv = geo.attributes.uv;
   for (let i = 0; i < pos.count; i++) {
@@ -59,13 +59,13 @@ function applyPlanarXZUVs(geo: THREE.BufferGeometry, scale = 0.28): void {
   uv.needsUpdate = true;
 }
 
-// Extrude a 2D shape in XZ plane starting at yBase with height extrusion upward
+// Extrude a 2D shape in XZ plane starting at yBase upward
 function extrudeXZ(
   shape: THREE.Shape,
   height: number,
   yBase: number,
-  bevelSize = 0.025,
-  bevelThickness = 0.02,
+  bevelSize = 0.02,
+  bevelThickness = 0.016,
   curveSegments = 48
 ): THREE.BufferGeometry {
   const geo = new THREE.ExtrudeGeometry(shape, {
@@ -77,14 +77,12 @@ function extrudeXZ(
     bevelThickness,
     curveSegments,
   });
-  // ExtrudeGeometry extrudes along +Z; rotate -90 deg around X so +Z -> +Y and +Y -> -Z
   geo.rotateX(-Math.PI / 2);
   geo.translate(0, yBase + bevelThickness, 0);
   geo.computeVertexNormals();
   return geo;
 }
 
-// Create a rounded rectangle / pill Shape centered at (0,0) in shape space (x, y => world x, -z)
 function createRoundedRectShape(width: number, depth: number, radius: number): THREE.Shape {
   const hw = width / 2;
   const hd = depth / 2;
@@ -102,13 +100,13 @@ function createRoundedRectShape(width: number, depth: number, radius: number): T
   return s;
 }
 
-// Build a sweeping organic brushed-gold tubular frame + exact curved tempered glass screen
+// Build sweeping organic brushed-gold tubular frame + exact curved tempered glass shell
 function createSweepingGlassEnclosure(
   points2D: THREE.Vector2[],
   heightFn: (t: number) => number,
   baseY: number,
   mats: KioskMaterialPalette,
-  stanchionCount = 5
+  stanchionCount = 7
 ): THREE.Group {
   const g = new THREE.Group();
   const n = points2D.length;
@@ -116,7 +114,7 @@ function createSweepingGlassEnclosure(
 
   const topPts: THREE.Vector3[] = [];
   const botPts: THREE.Vector3[] = [];
-  const botY = baseY + 0.032;
+  const botY = baseY + 0.028;
 
   for (let i = 0; i < n; i++) {
     const t = i / (n - 1);
@@ -126,25 +124,22 @@ function createSweepingGlassEnclosure(
     topPts.push(new THREE.Vector3(p.x, baseY + h, p.y));
   }
 
-  // Sweeping top brushed-gold tubular header rail
   const topCurve = new THREE.CatmullRomCurve3(topPts);
   const topRail = new THREE.Mesh(
-    new THREE.TubeGeometry(topCurve, Math.max(48, n * 2), 0.024, 12, false),
+    new THREE.TubeGeometry(topCurve, Math.max(48, n * 2), 0.02, 12, false),
     mats.brushedGold
   );
   topRail.castShadow = true;
   g.add(topRail);
 
-  // Continuous bottom floor-mounted brushed-gold rail
   const botCurve = new THREE.CatmullRomCurve3(botPts);
   const botRail = new THREE.Mesh(
-    new THREE.TubeGeometry(botCurve, Math.max(48, n * 2), 0.022, 12, false),
+    new THREE.TubeGeometry(botCurve, Math.max(48, n * 2), 0.018, 12, false),
     mats.brushedGold
   );
   botRail.castShadow = true;
   g.add(botRail);
 
-  // Curved tempered clear glass ribbon spanning smoothly from bottom rail to sweeping top rail
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -155,10 +150,10 @@ function createSweepingGlassEnclosure(
     const bp = botCurve.getPoint(u);
     const tp = topCurve.getPoint(u);
 
-    positions.push(bp.x, bp.y + 0.015, bp.z);
+    positions.push(bp.x, bp.y + 0.012, bp.z);
     uvs.push(u, 0);
 
-    positions.push(tp.x, tp.y - 0.015, tp.z);
+    positions.push(tp.x, tp.y - 0.012, tp.z);
     uvs.push(u, 1);
 
     if (i < samples) {
@@ -180,27 +175,24 @@ function createSweepingGlassEnclosure(
   glassMesh.renderOrder = 2;
   g.add(glassMesh);
 
-  // Vertical brushed-gold end posts & intermediate structural glass-clamp stanchions
   for (let s = 0; s < stanchionCount; s++) {
     const u = stanchionCount === 1 ? 0.5 : s / (stanchionCount - 1);
     const bp = botCurve.getPoint(u);
     const tp = topCurve.getPoint(u);
     const postH = tp.y - baseY;
     const isEnd = s === 0 || s === stanchionCount - 1;
-    const rad = isEnd ? 0.023 : 0.014;
+    const rad = isEnd ? 0.019 : 0.012;
     const post = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, postH, 12), mats.brushedGold);
     post.position.set(bp.x, baseY + postH / 2, bp.z);
     post.castShadow = true;
     g.add(post);
 
-    // Base flange puck resting on oak platform
-    const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.048, 0.018, 14), mats.brushedGold);
-    flange.position.set(bp.x, baseY + 0.009, bp.z);
+    const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.04, 0.016, 14), mats.brushedGold);
+    flange.position.set(bp.x, baseY + 0.008, bp.z);
     g.add(flange);
 
-    // Rounded elbow sphere cap at top join
     if (isEnd) {
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.025, 12, 10), mats.brushedGold);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 10), mats.brushedGold);
       cap.position.copy(tp);
       g.add(cap);
     }
@@ -209,7 +201,6 @@ function createSweepingGlassEnclosure(
   return g;
 }
 
-// Create a curved recessed backlit citraaha: sign panel wrapping an arc of radius R
 function createCurvedBacklitSign(
   radius: number,
   arcAngle: number,
@@ -219,12 +210,10 @@ function createCurvedBacklitSign(
   mats: KioskMaterialPalette
 ): THREE.Group {
   const g = new THREE.Group();
-
-  // Outer recessed white surround lip
   const frameGeo = new THREE.CylinderGeometry(
-    radius + 0.012,
-    radius + 0.012,
-    height + 0.05,
+    radius + 0.01,
+    radius + 0.01,
+    height + 0.04,
     36,
     1,
     true,
@@ -235,10 +224,9 @@ function createCurvedBacklitSign(
   frame.position.y = yCenter;
   g.add(frame);
 
-  // Glowing citraaha: sign surface
   const signGeo = new THREE.CylinderGeometry(
-    radius + 0.018,
-    radius + 0.018,
+    radius + 0.015,
+    radius + 0.015,
     height,
     36,
     1,
@@ -249,26 +237,23 @@ function createCurvedBacklitSign(
   const sign = new THREE.Mesh(signGeo, mats.signPanel);
   sign.position.y = yCenter;
   g.add(sign);
-
   return g;
 }
 
-// Create a flat recessed backlit citraaha: sign panel
 function createFlatBacklitSign(
   width: number,
   height: number,
   mats: KioskMaterialPalette
 ): THREE.Group {
   const g = new THREE.Group();
-  const trim = new THREE.Mesh(new THREE.BoxGeometry(width + 0.05, height + 0.05, 0.03), mats.brushedGold);
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(width + 0.04, height + 0.04, 0.026), mats.brushedGold);
   g.add(trim);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mats.signPanel);
-  face.position.z = 0.017;
+  face.position.z = 0.015;
   g.add(face);
   return g;
 }
 
-// Build under-counter stainless refrigeration cabinet block
 function createUnderCounterFridge(width: number, height: number, depth: number, mats: KioskMaterialPalette): THREE.Group {
   const g = new THREE.Group();
   const body = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), mats.stainlessSteel);
@@ -277,20 +262,19 @@ function createUnderCounterFridge(width: number, height: number, depth: number, 
   body.receiveShadow = true;
   g.add(body);
 
-  // Twin vertical door seam & sleek chrome handles
-  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.012, height - 0.06, 0.01), mats.darkStainless);
+  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.01, height - 0.06, 0.01), mats.darkStainless);
   seam.position.set(0, height / 2, depth / 2 + 0.004);
   g.add(seam);
 
-  for (const sx of [-0.07, 0.07]) {
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, height * 0.45, 10), mats.chrome);
-    handle.position.set(sx, height * 0.58, depth / 2 + 0.025);
+  for (const sx of [-0.06, 0.06]) {
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, height * 0.42, 10), mats.chrome);
+    handle.position.set(sx, height * 0.58, depth / 2 + 0.022);
     g.add(handle);
   }
   return g;
 }
 
-// Ground architectural contact AO under the oak platform + warm LED floor glow on top of oak deck
+// Ground contact AO beneath oak platform + warm under-counter LED glow pool onto oak deck
 function addGroundContactAndGlow(
   g: THREE.Group,
   aoWidth: number,
@@ -314,70 +298,71 @@ function addGroundContactAndGlow(
 }
 
 // ============================================================================
-// VARIATION 1: 360° CIRCULAR ISLAND POD (Primary Hero Layout)
+// VARIATION 1: 360° CIRCULAR ISLAND POD — EXACT 10.0 m² (Ø 3.57m) SPACE PLAN
 // ============================================================================
+// Total Leased Footprint: Ø 3.57m (R = 1.785m) => π * 1.785² = 10.01 m² (107.7 sq ft)
+// Counter Outer: Ø 3.12m (R = 1.56m) | Counter Depth: 0.54m | Clear Staff Core: Ø 2.04m (3.27 m²)
 function buildCircularPod(
   mats: KioskMaterialPalette,
   animatedDrums: THREE.Object3D[]
 ): KioskVariationBuild {
   const g = new THREE.Group();
-  const platformH = 0.08;
+  const platformH = 0.075;
   const counterH = 1.02;
-  const outerR = 2.18;
-  const innerR = 1.62;
+  const platR = 1.785; // Exact 10.0 m² circular leased area!
+  const outerR = 1.56;
+  const innerR = 1.02; // Ø 2.04m comfortable standing/turning circle for 2 baristas!
 
-  // Ground contact shadow on terrazzo + warm golden under-counter LED spill onto oak deck
-  addGroundContactAndGlow(g, 7.6, 7.6, 6.2, 6.2, platformH, mats);
+  addGroundContactAndGlow(g, 4.35, 4.35, 3.62, 3.62, platformH, mats);
 
-  // 1. Circular Warm Natural Oak Wood Floor Platform with Softly Beveled Edges
+  // 1. Circular Warm Natural Oak Wood Floor Platform (Exact 10.0 m² / Ø 3.57m)
   const platShape = new THREE.Shape();
-  platShape.absarc(0, 0, 3.22, 0, Math.PI * 2, false);
-  const platGeo = extrudeXZ(platShape, platformH, 0, 0.045, 0.022, 72);
-  applyPlanarXZUVs(platGeo, 0.25);
+  platShape.absarc(0, 0, platR, 0, Math.PI * 2, false);
+  const platGeo = extrudeXZ(platShape, platformH, 0, 0.035, 0.018, 72);
+  applyPlanarXZUVs(platGeo, 0.34);
   const platform = new THREE.Mesh(platGeo, mats.oakPlatform);
   platform.receiveShadow = true;
   platform.castShadow = true;
   g.add(platform);
 
-  // Subtle brushed-gold perimeter shadow inlay ring
   const platTrim = new THREE.Mesh(
-    new THREE.TorusGeometry(3.22, 0.012, 10, 80).rotateX(Math.PI / 2),
+    new THREE.TorusGeometry(platR, 0.01, 10, 72).rotateX(Math.PI / 2),
     mats.brushedGold
   );
-  platTrim.position.y = 0.022;
+  platTrim.position.y = 0.018;
   g.add(platTrim);
 
-  // 2. 360° Continuous Circular Matte-White Counter
-  // Recessed brushed-bronze toe-kick base
-  const kickGeo = new THREE.CylinderGeometry(outerR - 0.07, outerR - 0.07, 0.1, 72);
-  const kick = new THREE.Mesh(kickGeo, mats.toeKick);
-  kick.position.y = platformH + 0.05;
+  // 2. 360° Continuous Circular Matte-White Counter (Ø 3.12m, 0.54m ergonomic bar depth)
+  const kick = new THREE.Mesh(
+    new THREE.CylinderGeometry(outerR - 0.055, outerR - 0.055, 0.095, 72),
+    mats.toeKick
+  );
+  kick.position.y = platformH + 0.048;
   kick.castShadow = true;
   kick.receiveShadow = true;
   g.add(kick);
 
-  // Warm LED glowing cove strip around the toe-kick perimeter
   const botLed = new THREE.Mesh(
-    new THREE.TorusGeometry(outerR - 0.04, 0.014, 10, 80).rotateX(Math.PI / 2),
+    new THREE.TorusGeometry(outerR - 0.032, 0.012, 10, 72).rotateX(Math.PI / 2),
     mats.ledCove
   );
-  botLed.position.y = platformH + 0.095;
+  botLed.position.y = platformH + 0.09;
   g.add(botLed);
 
-  // Main cylindrical matte-white counter ring body (hollow center for 360° prep core!)
   const ringShape = new THREE.Shape();
   ringShape.absarc(0, 0, outerR, 0, Math.PI * 2, false);
   const ringHole = new THREE.Path();
   ringHole.absarc(0, 0, innerR, 0, Math.PI * 2, true);
   ringShape.holes.push(ringHole);
 
-  const counterBodyGeo = extrudeXZ(ringShape, counterH - 0.12, platformH + 0.09, 0.02, 0.02, 72);
-  const counterBody = new THREE.Mesh(counterBodyGeo, mats.matteWhiteCounter);
+  const counterBody = new THREE.Mesh(
+    extrudeXZ(ringShape, counterH - 0.12, platformH + 0.09, 0.018, 0.016, 72),
+    mats.matteWhiteCounter
+  );
   counterBody.castShadow = true;
   counterBody.receiveShadow = true;
   g.add(counterBody);
 
-  // Subtle vertical architectural seam rings / grooves on outer cylindrical wall
   const outerWallSeam = new THREE.Mesh(
     new THREE.CylinderGeometry(outerR + 0.002, outerR + 0.002, counterH - 0.16, 72, 1, true),
     mats.matteWhiteCounter
@@ -385,38 +370,42 @@ function buildCircularPod(
   outerWallSeam.position.y = platformH + 0.09 + (counterH - 0.14) / 2;
   g.add(outerWallSeam);
 
-  // Warm accent LED strip glowing softly under the overhanging countertop lip
   const underLipLed = new THREE.Mesh(
-    new THREE.TorusGeometry(outerR + 0.01, 0.011, 10, 80).rotateX(Math.PI / 2),
+    new THREE.TorusGeometry(outerR + 0.008, 0.01, 10, 72).rotateX(Math.PI / 2),
     mats.ledCove
   );
-  underLipLed.position.y = platformH + counterH - 0.038;
+  underLipLed.position.y = platformH + counterH - 0.036;
   g.add(underLipLed);
 
-  // Smooth rounded matte-white countertop slab overhanging gently
   const topShape = new THREE.Shape();
-  topShape.absarc(0, 0, outerR + 0.055, 0, Math.PI * 2, false);
+  topShape.absarc(0, 0, outerR + 0.045, 0, Math.PI * 2, false);
   const topHole = new THREE.Path();
-  topHole.absarc(0, 0, innerR - 0.02, 0, Math.PI * 2, true);
+  topHole.absarc(0, 0, innerR - 0.015, 0, Math.PI * 2, true);
   topShape.holes.push(topHole);
   const counterTopMesh = new THREE.Mesh(
-    extrudeXZ(topShape, 0.055, platformH + counterH - 0.03, 0.022, 0.018, 72),
+    extrudeXZ(topShape, 0.05, platformH + counterH - 0.03, 0.018, 0.014, 72),
     mats.counterTop
   );
   counterTopMesh.castShadow = true;
   counterTopMesh.receiveShadow = true;
   g.add(counterTopMesh);
 
-  const topY = platformH + counterH + 0.022;
+  // Recessed brushed stainless worktop insert along the rear juicing/wet prep arc
+  const prepArc = new THREE.Mesh(
+    new THREE.CylinderGeometry(outerR - 0.04, outerR - 0.04, 0.012, 32, 1, false, Math.PI * 0.65, Math.PI * 0.7),
+    mats.stainlessSteel
+  );
+  prepArc.position.y = platformH + counterH + 0.016;
+  g.add(prepArc);
 
-  // 3. TWO Opposite-Facing Recessed Backlit "citraaha:" Sign Panels integrated into Circular Counter
-  const frontSign = createCurvedBacklitSign(outerR, 0.88, 0.64, 0, platformH + 0.53, mats);
-  const rearSign = createCurvedBacklitSign(outerR, 0.88, 0.64, Math.PI, platformH + 0.53, mats);
+  const topY = platformH + counterH + 0.02;
+
+  // 3. Opposite-Facing Curved Recessed Backlit "citraaha:" Sign Panels
+  const frontSign = createCurvedBacklitSign(outerR, 1.02, 0.58, 0, platformH + 0.53, mats);
+  const rearSign = createCurvedBacklitSign(outerR, 1.02, 0.58, Math.PI, platformH + 0.53, mats);
   g.add(frontSign, rearSign);
 
-  // 4. Sweeping Continuous Circular Tempered Glass Shell & Brushed-Gold Tubular Frame
-  // Sweeps smoothly around the left, rear-center, and right perimeter (open customer ordering
-  // front at +Z), cradling the monumental woven Jute citraaha: icon sculpture dead-center!
+  // 4. Sweeping Continuous Circular Tempered Glass Shell (R = 1.67m, neatly inside Ø 3.57m platform!)
   const buildArcPts = (startAng: number, endAng: number, r: number, segs = 64) => {
     const pts: THREE.Vector2[] = [];
     for (let i = 0; i <= segs; i++) {
@@ -426,222 +415,199 @@ function buildCircularPod(
     return pts;
   };
 
-  // Continuous 240° curved glass shell sweeping from front-left (-58°) around rear (-180°) to front-right (+58° via -302°)
-  const shellPts = buildArcPts(-Math.PI * 0.34, -Math.PI * 1.66, 2.84, 72);
+  // Continuous 225° curved glass shell sweeping from front-left around rear to front-right
+  const shellPts = buildArcPts(-Math.PI * 0.38, -Math.PI * 1.62, 1.67, 64);
   const circularGlassShell = createSweepingGlassEnclosure(
     shellPts,
     (t) => {
-      // Gracefully swoops up from waist-height 1.04m at customer sides to full 2.78m height across center shell
-      const riseLeft = THREE.MathUtils.smoothstep(t, 0.02, 0.2);
-      const dropRight = 1 - THREE.MathUtils.smoothstep(t, 0.8, 0.98);
-      return 1.04 + 1.74 * riseLeft * dropRight;
+      const riseLeft = THREE.MathUtils.smoothstep(t, 0.02, 0.22);
+      const dropRight = 1 - THREE.MathUtils.smoothstep(t, 0.78, 0.98);
+      return 1.04 + 1.56 * riseLeft * dropRight; // rises smoothly to 2.60m header height
     },
     platformH,
     mats,
-    9
+    7
   );
   g.add(circularGlassShell);
 
-  // Monumental Woven Natural Jute "citraaha:" Icon Logo mounted LARGE dead-center on the curved glass shell!
-  const juteEmblem = createJuteIconLogo(mats, 1.68, 2.82);
-  juteEmblem.position.set(0, platformH + 1.82, -2.81);
+  // Monumental Double-Sided Edge-Lit Woven Natural Jute "citraaha:" Icon Logo centered on curved glass shell
+  const juteEmblem = createJuteIconLogo(mats, 1.28, 1.66);
+  juteEmblem.position.set(0, platformH + 1.78, -1.66);
   g.add(juteEmblem);
 
-  // 5. Central Stainless-Steel Work Island Core inside the Circular Pod
-  const coreH = 0.92;
-  const coreR = 0.86;
-  const coreBase = new THREE.Mesh(
-    new THREE.CylinderGeometry(coreR - 0.04, coreR - 0.04, coreH, 40),
-    mats.stainlessSteel
-  );
-  coreBase.position.y = platformH + coreH / 2;
-  coreBase.castShadow = true;
-  coreBase.receiveShadow = true;
-  g.add(coreBase);
+  // 5. Space-Planned Integrated 10.0 m² Equipment Layout (All Perimeter-Mounted for Ø 2.04m Clear Staff Core!)
+  // Rear-Center Live Pressing Theater (2 Commercial Automatic Orange Juicers framed under Jute Icon!)
+  const juicer1 = createOrangeJuicer(mats, animatedDrums);
+  juicer1.position.set(-0.34, topY, -1.22);
+  juicer1.rotation.y = 0.24;
+  juicer1.scale.setScalar(0.92);
+  g.add(juicer1);
 
-  const coreTop = new THREE.Mesh(
-    new THREE.CylinderGeometry(coreR + 0.03, coreR + 0.03, 0.045, 40),
-    mats.stainlessSteel
-  );
-  coreTop.position.y = platformH + coreH + 0.02;
-  coreTop.castShadow = true;
-  coreTop.receiveShadow = true;
-  g.add(coreTop);
+  const juicer2 = createOrangeJuicer(mats, animatedDrums);
+  juicer2.position.set(0.34, topY, -1.22);
+  juicer2.rotation.y = -0.24;
+  juicer2.scale.setScalar(0.92);
+  g.add(juicer2);
 
-  const coreSurfaceY = platformH + coreH + 0.042;
+  // Left-Side Wet Prep Sink + Chrome Gooseneck Faucet (integrated into left counter arc)
+  const sink = createPrepSink(mats);
+  sink.position.set(-1.26, topY - 0.005, -0.28);
+  sink.rotation.y = Math.PI / 2 - 0.2;
+  sink.scale.setScalar(0.88);
+  g.add(sink);
 
-  // Under-counter refrigeration units nestled neatly around inner counter perimeter
-  for (const ang of [Math.PI * 0.5, -Math.PI * 0.5, Math.PI]) {
-    const fridge = createUnderCounterFridge(0.84, 0.82, 0.42, mats);
-    const fr = innerR - 0.22;
+  // Right-Side Wellness Infusion / Auxiliary Espresso Unit
+  const espresso = createEspressoUnit(mats);
+  espresso.position.set(1.24, topY, -0.34);
+  espresso.rotation.y = -Math.PI / 2 + 0.28;
+  espresso.scale.setScalar(0.88);
+  g.add(espresso);
+
+  // Under-Counter Stainless Cold-Chain Chillers tucked cleanly beneath rear & side counter ring
+  for (const ang of [Math.PI, Math.PI * 0.62, -Math.PI * 0.62]) {
+    const fridge = createUnderCounterFridge(0.68, 0.82, 0.36, mats);
+    const fr = innerR + 0.14;
     fridge.position.set(Math.sin(ang) * fr, platformH, Math.cos(ang) * fr);
     fridge.rotation.y = ang + Math.PI;
     g.add(fridge);
   }
 
-  // Dual Commercial Automatic Orange Juicers loaded with bright fresh oranges on Central Core
-  const juicer1 = createOrangeJuicer(mats, animatedDrums);
-  juicer1.position.set(-0.34, coreSurfaceY, 0.1);
-  juicer1.rotation.y = 0.22;
-  g.add(juicer1);
-
-  const juicer2 = createOrangeJuicer(mats, animatedDrums);
-  juicer2.position.set(0.34, coreSurfaceY, 0.1);
-  juicer2.rotation.y = -0.22;
-  g.add(juicer2);
-
-  // Stainless steel prep sink on rear side of central core
-  const sink = createPrepSink(mats);
-  sink.position.set(-0.18, coreSurfaceY, -0.46);
-  sink.rotation.y = Math.PI;
-  g.add(sink);
-
-  // Auxiliary espresso / infusion machine beside sink
-  const espresso = createEspressoUnit(mats);
-  espresso.position.set(0.38, coreSurfaceY, -0.44);
-  espresso.rotation.y = Math.PI - 0.3;
-  g.add(espresso);
-
-  // Two refined architectural Barista figures in signature Valencia orange aprons inside pod
+  // Two Baristas standing comfortably inside the Ø 2.04m (3.27 m²) clear circular workspace
   const barista1 = createBaristaFigure(mats, 'juicing');
-  barista1.position.set(-0.22, platformH, 1.15);
-  barista1.rotation.y = Math.PI - 0.15;
+  barista1.position.set(-0.42, platformH, -0.38);
+  barista1.rotation.y = Math.PI - 0.25;
   g.add(barista1);
 
   const barista2 = createBaristaFigure(mats, 'serving');
-  barista2.position.set(0.85, platformH, 0.85);
-  barista2.rotation.y = 0.72;
+  barista2.position.set(0.45, platformH, 0.42);
+  barista2.rotation.y = 0.48;
   g.add(barista2);
 
-  // 6. 360° Countertop Equipment: POS Terminal, Menu Stand, Grab & Go Bottles & Orange Baskets
+  // Front Ordering Arc: POS Touchscreen, Oak Menu Stand, Chilled Bottle Bar & Orange Basket
   const pos = createPosTerminal(mats);
-  pos.position.set(0.76, topY, 1.72);
-  pos.rotation.y = 0.42;
+  pos.position.set(0.56, topY, 1.15);
+  pos.rotation.y = 0.44;
+  pos.scale.setScalar(0.92);
   g.add(pos);
 
   const menu = createMenuStand(mats);
-  menu.position.set(0.24, topY, 1.88);
-  menu.rotation.y = 0.12;
+  menu.position.set(0.08, topY, 1.28);
+  menu.rotation.y = 0.06;
+  menu.scale.setScalar(0.92);
   g.add(menu);
 
-  // Neat rows of clear glass cold-pressed orange juice bottles (Front-right & Rear-left Grab & Go)
-  const bottlesFront = createBottleDisplay(mats, 5, 2, 0.088);
-  bottlesFront.position.set(1.28, topY, 1.38);
-  bottlesFront.rotation.y = 0.74;
+  const bottlesFront = createBottleDisplay(mats, 5, 2, 0.082);
+  bottlesFront.position.set(1.02, topY, 0.78);
+  bottlesFront.rotation.y = 0.92;
   g.add(bottlesFront);
 
-  const bottlesRear = createBottleDisplay(mats, 5, 2, 0.088);
-  bottlesRear.position.set(-0.92, topY, -1.66);
-  bottlesRear.rotation.y = Math.PI + 0.5;
-  g.add(bottlesRear);
+  const bottlesLeft = createBottleDisplay(mats, 4, 2, 0.082);
+  bottlesLeft.position.set(-1.02, topY, 0.76);
+  bottlesLeft.rotation.y = -0.92;
+  g.add(bottlesLeft);
 
-  // Countertop baskets brimming with fresh Valencia oranges
-  const basket1 = createOrangeBasket(mats, 0.22);
-  basket1.position.set(-0.42, topY, 1.84);
+  const basket1 = createOrangeBasket(mats, 0.19);
+  basket1.position.set(-0.48, topY, 1.18);
   g.add(basket1);
 
-  const basket2 = createOrangeBasket(mats, 0.2);
-  basket2.position.set(0.55, topY, -1.82);
-  g.add(basket2);
-
-  // 7. Overhead Glowing Citrus-Slice Pendant Ring Light directly above the circular pod
+  // 6. Scaled Overhead Glowing Citrus-Slice Pendant Ring Light (Ø 2.84m matching Ø 3.57m pod)
   const halo = createCitrusRingLight(mats, {
-    outerRadius: 2.04,
-    innerRadius: 1.18,
-    heightY: 3.38,
-    rodCount: 8,
-    lightIntensity: 6.5,
+    outerRadius: 1.42,
+    innerRadius: 0.8,
+    heightY: 3.16,
+    rodCount: 6,
+    lightIntensity: 4.5,
   });
   g.add(halo.group);
 
   return {
     id: 'circular',
-    name: '360° Circular Island Pod',
+    name: '360° Circular Island Pod (10 m²)',
     shortLabel: '01 · Circular Pod',
-    footprintSpec: 'Ø 6.4m Platform · Ø 4.4m Counter · 32.2 m²',
+    footprintSpec: '10.0 m² Exact · Ø 3.57m Platform · Ø 2.04m Staff Core',
     summary:
-      'Full 360° customer ordering access around a central stainless-steel live-juicing core, framed by sweeping brushed-gold glass screens and crowned with a suspended citrus-slice ring beacon.',
+      'Precision 10.0 m² (107.6 sq ft) circular island pod engineered with perimeter-integrated dual juicers, wet sink, 3 under-counter chillers, and a generous Ø 2.04m open interior for 2 baristas.',
     group: g,
     ringLights: [halo.light],
     cameras: {
-      overview: { position: [5.4, 3.3, 6.2], target: [0, 1.35, 0] },
-      customer: { position: [1.35, 1.62, 5.15], target: [0.1, 1.15, 0.2] },
-      barista: { position: [0.15, 6.2, 2.35], target: [0, 1.05, 0] },
+      overview: { position: [3.85, 2.55, 4.45], target: [0, 1.22, 0] },
+      customer: { position: [0.95, 1.56, 3.65], target: [0.05, 1.12, 0.05] },
+      barista: { position: [0.1, 4.75, 1.75], target: [0, 1.0, 0] },
     },
     hotspots: [
       {
         id: 'juicing',
-        title: 'Live Juicing Core',
-        subtitle: 'Central Stainless Prep Island',
-        worldPos: [0, 2.15, 0.12],
-        camera: { position: [1.45, 2.35, 2.85], target: [0, 1.45, 0.1] },
-        dimensions: 'Ø 1.72m Island · Dual 40 Oranges/Min Units',
-        materials: ['304 Brushed Stainless Steel', 'Clear Acrylic Guards', 'Valencia Oranges'],
+        title: 'Rear-Arc Live Juicing Station',
+        subtitle: 'Dual Commercial Presses on 0.54m Deck',
+        worldPos: [0, 1.98, -1.2],
+        camera: { position: [0.85, 2.05, 1.65], target: [0, 1.45, -1.18] },
+        dimensions: 'Dual 40 Oranges/Min Units · Perimeter Mounted',
+        materials: ['304 Brushed Stainless Deck', 'Clear Acrylic Shields', 'Valencia Oranges'],
         description:
-          'Central circular stainless work island housing dual commercial automatic citrus juicers, integrated prep sink, and under-counter refrigeration—putting fresh-pressing theatre on 360° display.',
+          'Mounted directly along the rear counter arc instead of a bulky center island—preserving a spacious Ø 2.04m (3.27 m²) clear staff turning zone while keeping live pressing visible from every angle.',
         metrics: [
-          { label: 'Origin Supply', value: 'Egypt & South Africa' },
-          { label: 'Press Capacity', value: '80 Oranges / min' },
+          { label: 'Clear Staff Core', value: 'Ø 2.04m (3.27 m²)' },
+          { label: 'Cold Storage', value: '3 Under-Counter Chillers' },
         ],
       },
       {
         id: 'signage',
         title: 'Backlit citraaha: Signage',
-        subtitle: 'Dual-Sided Curved Recessed Fascia',
-        worldPos: [0, 0.62, 2.24],
-        camera: { position: [0.95, 1.25, 4.45], target: [0, 0.68, 1.95] },
-        dimensions: '1.92m Arc × 0.64m · Dual Opposite Faces',
+        subtitle: 'Dual-Sided Curved Fascia (Ø 3.12m)',
+        worldPos: [0, 0.62, 1.62],
+        camera: { position: [0.75, 1.18, 3.4], target: [0, 0.68, 1.45] },
+        dimensions: '1.59m Curved Arc × 0.58m · Dual Opposite Faces',
         materials: ['Matte White Corian', 'Brushed Bronze Lettering', '3000K Halo LED'],
         description:
-          'Opposite-facing curved recessed niches seamlessly integrated into the 360° white counter, illuminating bronze-gold citraaha: typography with a warm perimeter glow for high-concourse visibility.',
+          'Curved recessed niches integrated cleanly into the Ø 3.12m circular counter facade, maximizing brand impact within a compact 10.0 m² airport concession lease.',
         metrics: [
-          { label: 'Color Temp', value: '3000K Warm Amber' },
-          { label: 'Visibility', value: '360° Dual Axis' },
+          { label: 'Leased Footprint', value: '10.0 m² (Ø 3.57m)' },
+          { label: 'Counter Depth', value: '540 mm Ergonomic' },
         ],
       },
       {
         id: 'grab-and-go',
-        title: 'Grab & Go Display + POS',
-        subtitle: 'Chilled Bottles & Express Checkout',
-        worldPos: [1.18, 1.38, 1.56],
-        camera: { position: [3.15, 1.85, 3.1], target: [0.95, 1.15, 1.48] },
-        dimensions: 'Express 3-Blend Bar · 250ml Glass Bottles',
-        materials: ['Clear Glass Bottles', 'Brushed Gold Caps', 'Warm Oak Menu Stand'],
+        title: 'Express Ordering & Bottle Bar',
+        subtitle: 'POS, Menu Stand & Chilled 250ml Bottles',
+        worldPos: [0.88, 1.32, 1.02],
+        camera: { position: [2.4, 1.72, 2.45], target: [0.68, 1.15, 0.96] },
+        dimensions: 'Dual Bottle Runs + Express POS Checkout',
+        materials: ['250ml Glass Bottles', 'Touchscreen POS', 'Warm Oak Menu Stand'],
         description:
-          'Curated rows of chilled JustPure (₹249), ZingShield (₹269), and OasisMint (₹259) cold-pressed bottles positioned directly alongside the matte-black touchscreen POS and oak menu stand.',
+          'Compact customer service arc pairing touchscreen POS checkout with chilled JustPure (₹249), ZingShield (₹269), and OasisMint (₹259) bottles for fast gate transitions.',
         metrics: [
-          { label: 'Zero Added Sugar', value: '100% Cold-Pressed' },
+          { label: 'Counter Perimeter', value: '9.8m Customer Edge' },
           { label: 'Target Daily', value: '115+ Cups / Day' },
         ],
       },
       {
         id: 'halo',
         title: 'Citrus Halo Ring Light',
-        subtitle: 'Suspended Architectural Beacon',
-        worldPos: [0, 3.45, 1.65],
-        camera: { position: [4.2, 3.65, 4.8], target: [0, 3.1, 0] },
-        dimensions: 'Ø 4.08m Outer · Ø 2.36m Inner · 8 Gold Rods',
-        materials: ['Brushed Brass Rim', 'Translucent Amber Acrylic', '2800K LED Array'],
+        subtitle: 'Proportioned Overhead Beacon',
+        worldPos: [0, 3.22, 1.2],
+        camera: { position: [3.15, 3.25, 3.65], target: [0, 2.85, 0] },
+        dimensions: 'Ø 2.84m Outer · Ø 1.60m Inner · 6 Gold Rods',
+        materials: ['Brushed Brass Rim', '12-Segment Amber Diffuser', '2800K LED Array'],
         description:
-          'Signature cross-sectional orange-slice ring luminaire suspended from the terminal ceiling via slender brushed-gold rods—anchoring the kiosk from across the departures atrium.',
+          'Scaled precisely to 80% of the 10 m² platform diameter so it frames the circular pod cleanly without encroaching beyond the leased air-rights boundary.',
         metrics: [
-          { label: 'Segments', value: '12 Radial Diffusers' },
-          { label: 'Suspension', value: '3.38m AFFL' },
+          { label: 'Air-Rights Fit', value: 'Inside Ø 3.57m Lease' },
+          { label: 'Elevation', value: '3.16m AFFL' },
         ],
       },
       {
         id: 'jute-emblem',
         title: 'Double-Sided Edge-Lit Jute Icon',
         subtitle: 'Symmetrical Inside & Outside Glass Centerpiece',
-        worldPos: [0, 2.02, -2.75],
-        camera: { position: [1.35, 2.15, 2.15], target: [0, 1.88, -2.75] },
-        dimensions: '1.68m Tall · Double-Sided Sandwich + 46mm LED Core',
-        materials: ['Natural Woven Jute (Both Sides)', '3000K Edge-Lit Acrylic Core', 'Curved Tempered Glass'],
+        worldPos: [0, 1.88, -1.65],
+        camera: { position: [1.1, 1.98, 1.55], target: [0, 1.78, -1.65] },
+        dimensions: '1.28m Tall · Double-Sided Sandwich + 46mm LED Core',
+        materials: ['Natural Woven Jute (Both Sides)', '3000K Edge-Lit Core', 'Curved Tempered Glass'],
         description:
-          'Identical woven natural jute citraaha: icon reliefs mounted symmetrically on both the interior and exterior of the curved glass shell, sandwiching an internal 3000K amber LED core so every edge glows warmly from inside.',
+          'Identical woven natural jute citraaha: icon reliefs mounted symmetrically on both interior and exterior faces of the Ø 3.34m curved glass shell, with warm 3000K internal edge lighting.',
         metrics: [
           { label: 'Construction', value: 'Symmetrical Dual-Face' },
-          { label: 'Edge Illumination', value: 'Internal 3000K Halo Core' },
+          { label: 'Edge Glow', value: 'Internal 3000K Halo' },
         ],
       },
     ],
@@ -649,93 +615,89 @@ function buildCircularPod(
 }
 
 // ============================================================================
-// VARIATION 2: LINEAR / INLINE CONCOURSE LAYOUT
+// VARIATION 2: LINEAR / INLINE CONCOURSE — EXACT 10.0 m² (4.70m × 2.25m)
 // ============================================================================
+// Area: 4.70m × 2.25m rounded pill (r = 0.85m) => 10.575 - 0.62 = 9.96 m² (~10.0 m²)
 function buildLinearConcourse(
   mats: KioskMaterialPalette,
   animatedDrums: THREE.Object3D[]
 ): KioskVariationBuild {
   const g = new THREE.Group();
-  const platformH = 0.08;
+  const platformH = 0.075;
   const counterH = 1.02;
 
-  addGroundContactAndGlow(g, 8.9, 5.1, 7.6, 3.9, platformH, mats);
+  addGroundContactAndGlow(g, 5.5, 3.1, 4.7, 2.35, platformH, mats);
 
-  // 1. Elongated Pill/Rounded-Rectangle Oak Platform (7.6m x 3.85m)
-  const platShape = createRoundedRectShape(7.6, 3.85, 1.55);
-  const platGeo = extrudeXZ(platShape, platformH, 0, 0.04, 0.02, 48);
-  applyPlanarXZUVs(platGeo, 0.25);
+  // 1. Exact 10.0 m² Elongated Pill Warm Oak Platform (4.70m × 2.25m, r = 0.85m)
+  const platShape = createRoundedRectShape(4.7, 2.25, 0.85);
+  const platGeo = extrudeXZ(platShape, platformH, 0, 0.032, 0.016, 48);
+  applyPlanarXZUVs(platGeo, 0.34);
   const platform = new THREE.Mesh(platGeo, mats.oakPlatform);
   platform.receiveShadow = true;
   platform.castShadow = true;
   g.add(platform);
 
-  // 2. Sleek Pill-Shaped Continuous Matte-White Counter (6.0m x 2.35m)
-  const outerShape = createRoundedRectShape(6.0, 2.35, 1.08);
-  const innerHole = createRoundedRectShape(4.9, 1.25, 0.54);
+  // 2. Sleek Pill Counter (4.26m × 1.84m outer | 0.44m counter walls | 0.96m clear staff aisle!)
+  const outerShape = createRoundedRectShape(4.26, 1.84, 0.72);
+  const innerHole = createRoundedRectShape(3.38, 0.96, 0.38);
   outerShape.holes.push(innerHole);
 
-  // Toe-kick base
-  const kickShape = createRoundedRectShape(5.86, 2.21, 1.02);
-  const kickMesh = new THREE.Mesh(extrudeXZ(kickShape, 0.1, platformH, 0.01, 0.01, 36), mats.toeKick);
+  const kickShape = createRoundedRectShape(4.16, 1.74, 0.68);
+  const kickMesh = new THREE.Mesh(extrudeXZ(kickShape, 0.095, platformH, 0.01, 0.01, 36), mats.toeKick);
   kickMesh.castShadow = true;
   g.add(kickMesh);
 
-  // Counter body
   const bodyMesh = new THREE.Mesh(
-    extrudeXZ(outerShape, counterH - 0.12, platformH + 0.09, 0.02, 0.02, 48),
+    extrudeXZ(outerShape, counterH - 0.12, platformH + 0.09, 0.018, 0.016, 48),
     mats.matteWhiteCounter
   );
   bodyMesh.castShadow = true;
   bodyMesh.receiveShadow = true;
   g.add(bodyMesh);
 
-  // Under-lip warm LED strips along front & rear flanks
-  for (const sz of [1.185, -1.185]) {
-    const led = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.018, 0.018), mats.ledCove);
+  for (const sz of [0.928, -0.928]) {
+    const led = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.016, 0.016), mats.ledCove);
     led.position.set(0, platformH + counterH - 0.032, sz);
     g.add(led);
   }
 
-  // Smooth rounded countertop rim
-  const topOuter = createRoundedRectShape(6.1, 2.45, 1.12);
-  const topHole = createRoundedRectShape(4.85, 1.2, 0.52);
+  const topOuter = createRoundedRectShape(4.34, 1.92, 0.75);
+  const topHole = createRoundedRectShape(3.34, 0.92, 0.36);
   topOuter.holes.push(topHole);
   const topMesh = new THREE.Mesh(
-    extrudeXZ(topOuter, 0.055, platformH + counterH - 0.03, 0.02, 0.016, 48),
+    extrudeXZ(topOuter, 0.05, platformH + counterH - 0.03, 0.018, 0.014, 48),
     mats.counterTop
   );
   topMesh.castShadow = true;
   topMesh.receiveShadow = true;
   g.add(topMesh);
 
-  const topY = platformH + counterH + 0.022;
+  const topY = platformH + counterH + 0.02;
 
   // Front & Rear recessed backlit citraaha: sign panels
-  const signFront = createFlatBacklitSign(2.15, 0.64, mats);
-  signFront.position.set(0, platformH + 0.53, 1.185);
+  const signFront = createFlatBacklitSign(1.68, 0.56, mats);
+  signFront.position.set(0, platformH + 0.52, 0.93);
   g.add(signFront);
 
-  const signRear = createFlatBacklitSign(2.15, 0.64, mats);
-  signRear.position.set(0, platformH + 0.53, -1.185);
+  const signRear = createFlatBacklitSign(1.68, 0.56, mats);
+  signRear.position.set(0, platformH + 0.52, -0.93);
   signRear.rotation.y = Math.PI;
   g.add(signRear);
 
-  // 3. Low-to-High Sweeping Curved Glass Dividers with Brushed-Gold Framing
-  // Rear concourse sweeping divider curving gracefully around both pill ends
+  // 3. Sweeping Curved Rear Glass Shell & Gold Framing (hugging inside 4.70m × 2.25m lease)
   const rearPts: THREE.Vector2[] = [];
-  const segs = 48;
+  const segs = 44;
   for (let i = 0; i <= segs; i++) {
     const t = i / segs;
     if (t < 0.22) {
       const a = THREE.MathUtils.lerp(0.25, Math.PI * 0.5, t / 0.22);
-      rearPts.push(new THREE.Vector2(-2.15 - Math.cos(a) * 1.48, -0.05 - Math.sin(a) * 1.58));
+      rearPts.push(new THREE.Vector2(-1.42 - Math.cos(a) * 0.85, -0.15 - Math.sin(a) * 0.9));
     } else if (t <= 0.78) {
       const u = (t - 0.22) / 0.56;
-      rearPts.push(new THREE.Vector2(THREE.MathUtils.lerp(-2.15, 2.15, u), -1.63));
+      rearPts.push(new THREE.Vector2(THREE.MathUtils.lerp(-1.42, 1.42, u), -1.05));
     } else {
       const a = THREE.MathUtils.lerp(Math.PI * 0.5, 0.25, (t - 0.78) / 0.22);
-      rearPts.push(new THREE.Vector2(2.15 + Math.cos(a) * 1.48, -0.05 - Math.sin(a) * 1.58));
+      rearPts.push(new THREE.Vector2(1.42 + Math.cos(a) * 0.85, -0.15 - Math.sin(a) * 0.9));
     }
   }
   const rearScreen = createSweepingGlassEnclosure(
@@ -743,183 +705,180 @@ function buildLinearConcourse(
     (t) => {
       const edge = Math.min(t / 0.22, (1 - t) / 0.22, 1);
       const smooth = edge * edge * (3 - 2 * edge);
-      return 1.02 + 1.48 * smooth;
+      return 1.04 + 1.48 * smooth;
     },
     platformH,
     mats,
-    8
+    7
   );
   g.add(rearScreen);
 
-  // Large Woven Jute citraaha: Icon Sculpture centered on rear glass wall
-  const linearJuteEmblem = createJuteIconLogo(mats, 1.48, 0);
-  linearJuteEmblem.position.set(0, platformH + 1.68, -1.6);
+  // Double-sided edge-lit Jute citraaha: icon sculpture centered on rear glass wall
+  const linearJuteEmblem = createJuteIconLogo(mats, 1.24, 0);
+  linearJuteEmblem.position.set(0, platformH + 1.72, -1.04);
   g.add(linearJuteEmblem);
 
-  // 4. Linear Zoning: Left Grab-and-Go Shelf | Center Juicing & Sink | Right POS Checkout
-  // Left End: Multi-Tier Grab-and-Go Bottled Juice Display Shelf
-  const grabShelf = createGrabAndGoShelf(mats, 1.48);
-  grabShelf.position.set(-1.72, topY, 0.72);
+  // 4. Compact 10.0 m² Linear Equipment Line (0.96m clear aisle for 2 staff)
+  const grabShelf = createGrabAndGoShelf(mats, 1.08);
+  grabShelf.position.set(-1.18, topY, 0.66);
+  grabShelf.scale.setScalar(0.92);
   g.add(grabShelf);
 
-  const leftBasket = createOrangeBasket(mats, 0.22);
-  leftBasket.position.set(-2.55, topY, 0.05);
+  const leftBasket = createOrangeBasket(mats, 0.18);
+  leftBasket.position.set(-1.82, topY, 0.04);
   g.add(leftBasket);
 
-  // Center Prep Bench & Under-Counter Refrigeration
-  const centerBench = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.92, 0.62), mats.stainlessSteel);
-  centerBench.position.set(0, platformH + 0.46, -0.25);
-  centerBench.castShadow = true;
-  g.add(centerBench);
-
-  const fridge1 = createUnderCounterFridge(1.1, 0.84, 0.46, mats);
-  fridge1.position.set(-0.9, platformH, -0.15);
+  const fridge1 = createUnderCounterFridge(0.86, 0.82, 0.38, mats);
+  fridge1.position.set(-0.65, platformH, -0.66);
   g.add(fridge1);
 
-  const fridge2 = createUnderCounterFridge(1.1, 0.84, 0.46, mats);
-  fridge2.position.set(0.9, platformH, -0.15);
+  const fridge2 = createUnderCounterFridge(0.86, 0.82, 0.38, mats);
+  fridge2.position.set(0.65, platformH, -0.66);
   g.add(fridge2);
 
-  // Dual Commercial Automatic Orange Juicers centered
+  // Dual Juicers + Sink + Espresso mounted along rear linear bench
   const juicer1 = createOrangeJuicer(mats, animatedDrums);
-  juicer1.position.set(-0.36, platformH + 0.92, -0.22);
+  juicer1.position.set(-0.32, topY, -0.7);
+  juicer1.scale.setScalar(0.9);
   g.add(juicer1);
 
   const juicer2 = createOrangeJuicer(mats, animatedDrums);
-  juicer2.position.set(0.36, platformH + 0.92, -0.22);
+  juicer2.position.set(0.32, topY, -0.7);
+  juicer2.scale.setScalar(0.9);
   g.add(juicer2);
 
-  // Prep Sink & Espresso side-by-side along inner counter
   const sink = createPrepSink(mats);
-  sink.position.set(-1.24, platformH + 0.92, -0.22);
+  sink.position.set(-1.08, topY - 0.005, -0.68);
+  sink.scale.setScalar(0.84);
   g.add(sink);
 
   const espresso = createEspressoUnit(mats);
-  espresso.position.set(1.15, platformH + 0.92, -0.22);
+  espresso.position.set(1.04, topY, -0.68);
+  espresso.scale.setScalar(0.86);
   g.add(espresso);
 
-  // Baristas
   const b1 = createBaristaFigure(mats, 'juicing');
-  b1.position.set(-0.15, platformH, 0.32);
+  b1.position.set(-0.32, platformH, -0.02);
   b1.rotation.y = Math.PI;
   g.add(b1);
 
   const b2 = createBaristaFigure(mats, 'serving');
-  b2.position.set(1.55, platformH, 0.25);
+  b2.position.set(0.92, platformH, 0.02);
   g.add(b2);
 
-  // Right End: POS Checkout + Menu Stand + Counter Bottles
   const pos = createPosTerminal(mats);
-  pos.position.set(1.62, topY, 0.88);
+  pos.position.set(1.12, topY, 0.68);
+  pos.scale.setScalar(0.9);
   g.add(pos);
 
   const menu = createMenuStand(mats);
-  menu.position.set(1.05, topY, 0.92);
+  menu.position.set(0.58, topY, 0.72);
+  menu.scale.setScalar(0.9);
   g.add(menu);
 
-  const rightBottles = createBottleDisplay(mats, 5, 2, 0.088);
-  rightBottles.position.set(2.28, topY, 0.72);
-  rightBottles.rotation.y = 0.22;
+  const rightBottles = createBottleDisplay(mats, 4, 2, 0.082);
+  rightBottles.position.set(1.66, topY, 0.52);
+  rightBottles.rotation.y = 0.25;
   g.add(rightBottles);
 
-  const frontBasket = createOrangeBasket(mats, 0.21);
-  frontBasket.position.set(0.32, topY, 0.92);
+  const frontBasket = createOrangeBasket(mats, 0.18);
+  frontBasket.position.set(0.02, topY, 0.72);
   g.add(frontBasket);
 
-  // 5. TWO Overhead Glowing Citrus-Slice Ring Lights aligned along counter length
+  // 5. Twin Aligned Overhead Citrus Halo Ring Lights scaled inside 4.70m span
   const haloLeft = createCitrusRingLight(mats, {
-    outerRadius: 1.48,
-    innerRadius: 0.84,
-    heightY: 3.35,
-    rodCount: 6,
-    lightIntensity: 4.8,
+    outerRadius: 0.98,
+    innerRadius: 0.56,
+    heightY: 3.12,
+    rodCount: 5,
+    lightIntensity: 3.6,
   });
-  haloLeft.group.position.x = -1.65;
+  haloLeft.group.position.x = -1.06;
   g.add(haloLeft.group);
 
   const haloRight = createCitrusRingLight(mats, {
-    outerRadius: 1.48,
-    innerRadius: 0.84,
-    heightY: 3.35,
-    rodCount: 6,
-    lightIntensity: 4.8,
+    outerRadius: 0.98,
+    innerRadius: 0.56,
+    heightY: 3.12,
+    rodCount: 5,
+    lightIntensity: 3.6,
   });
-  haloRight.group.position.x = 1.65;
+  haloRight.group.position.x = 1.06;
   g.add(haloRight.group);
 
   return {
     id: 'linear',
-    name: 'Linear Inline Concourse',
+    name: 'Linear Inline Concourse (10 m²)',
     shortLabel: '02 · Linear Concourse',
-    footprintSpec: '7.6m × 3.85m Platform · Dual Ring Lights · 27.2 m²',
+    footprintSpec: '10.0 m² Exact · 4.70m × 2.25m Pill · 0.96m Staff Aisle',
     summary:
-      'Elongated pill-shaped concourse bar optimized for directional airport footfall—zoned cleanly from Grab & Go bottle shelving to live central juicing and express POS checkout.',
+      'High-throughput 10.0 m² inline concourse pill counter with a 0.96m clear galley aisle, left Grab & Go shelf, central dual-juicer press bar, and right-end POS checkout.',
     group: g,
     ringLights: [haloLeft.light, haloRight.light],
     cameras: {
-      overview: { position: [6.4, 3.65, 7.1], target: [0, 1.35, 0] },
-      customer: { position: [0.85, 1.62, 5.2], target: [0, 1.15, 0.15] },
-      barista: { position: [0, 6.6, 2.55], target: [0, 1.05, 0] },
+      overview: { position: [4.35, 2.7, 4.95], target: [0, 1.22, 0] },
+      customer: { position: [0.65, 1.56, 3.85], target: [0, 1.12, 0.1] },
+      barista: { position: [0, 4.95, 1.9], target: [0, 1.0, 0] },
     },
     hotspots: [
       {
         id: 'juicing',
-        title: 'Central Juicing & Service Line',
-        subtitle: 'Dual Commercial Juicers + Prep Bench',
-        worldPos: [0, 2.08, -0.18],
-        camera: { position: [1.2, 2.25, 2.95], target: [0, 1.38, -0.1] },
-        dimensions: '3.2m Linear Stainless Line · 2 Staff Stations',
-        materials: ['304 Brushed Stainless', 'Commercial Citrus Presses', 'Under-Counter Cold Storage'],
+        title: 'Central Press Galley',
+        subtitle: 'Dual Juicers + Sink + Cold Chillers',
+        worldPos: [0, 1.92, -0.7],
+        camera: { position: [0.95, 2.0, 2.05], target: [0, 1.32, -0.62] },
+        dimensions: '0.96m Clear Staff Aisle · 2.6m Rear Prep Line',
+        materials: ['304 Brushed Stainless', 'Commercial Citrus Presses', 'Under-Counter Chillers'],
         description:
-          'Streamlined inline production bench aligning dual automatic juicers, rinsing sink, and wellness infusion unit for rapid peak-hour throughput along high-traffic concourses.',
+          'Galley-style 10 m² linear core separating customer ordering from rear juicing and rinsing with a code-compliant 0.96m clear corridor for 2 staff.',
         metrics: [
-          { label: 'Service Flow', value: 'Left-to-Right Linear' },
-          { label: 'Throughput', value: 'High-Speed Concourse' },
+          { label: 'Leased Footprint', value: '9.96 m² (4.70×2.25m)' },
+          { label: 'Staff Aisle', value: '960 mm Clear Galley' },
         ],
       },
       {
         id: 'signage',
-        title: 'Front & Rear Backlit Signage',
-        subtitle: 'Elongated Recessed Brand Fascia',
-        worldPos: [0, 0.64, 1.24],
-        camera: { position: [0.65, 1.28, 4.3], target: [0, 0.68, 1.1] },
-        dimensions: '2.15m × 0.64m · Dual Concourse Faces',
-        materials: ['Matte White Cabinetry', 'Brushed Bronze Lettering', 'Warm Halo Backlight'],
+        title: 'Dual-Axis Backlit Signage',
+        subtitle: 'Front & Rear Concourse Fascia',
+        worldPos: [0, 0.62, 0.98],
+        camera: { position: [0.55, 1.18, 3.3], target: [0, 0.66, 0.88] },
+        dimensions: '1.68m × 0.56m · Dual Concourse Faces',
+        materials: ['Matte White Corian', 'Brushed Bronze Lettering', 'Warm Halo Backlight'],
         description:
-          'Wide backlit citraaha: architectural panels on both concourse-facing sides anchor the long pill silhouette and draw departing passengers from down the walkway.',
+          'Long-span backlit citraaha: brand panels on both sides of the pill counter draw departing passengers from either direction of the walkway.',
         metrics: [
-          { label: 'Sign Width', value: '2.15m Wide Format' },
-          { label: 'Halo Accent', value: 'Under-Lip Warm Cove' },
+          { label: 'Sign Width', value: '1.68m Concourse Face' },
+          { label: 'Accent Light', value: 'Under-Lip Warm Cove' },
         ],
       },
       {
         id: 'grab-and-go',
         title: '3-Tier Grab & Go Bottle Bar',
-        subtitle: 'Dedicated Self-Pick Chilled Display',
-        worldPos: [-1.72, 1.62, 0.84],
-        camera: { position: [-3.4, 2.0, 3.25], target: [-1.68, 1.38, 0.65] },
-        dimensions: '1.48m × 0.72m · 3 Illuminated Glass Tiers',
+        subtitle: 'Approach-End Chilled Display',
+        worldPos: [-1.18, 1.56, 0.76],
+        camera: { position: [-2.55, 1.85, 2.55], target: [-1.14, 1.32, 0.6] },
+        dimensions: '1.08m × 0.66m · 3 Illuminated Glass Tiers',
         materials: ['Tempered Glass Shelves', 'Brushed Gold Stanchions', '2700K Shelf LEDs'],
         description:
-          'Dedicated multi-tier chilled display at the approach end stocked with JustPure, ZingShield, and OasisMint bottles for passengers with tight boarding windows.',
+          'Compact 3-tier chilled display positioned at the concourse entry end so rushed travelers grab chilled JustPure, ZingShield, or OasisMint bottles on the way to POS.',
         metrics: [
-          { label: 'Shelf Capacity', value: '90+ Bottled SKUs' },
-          { label: 'Checkout', value: 'Express Right-End POS' },
+          { label: 'Bottle Capacity', value: '60+ Chilled SKUs' },
+          { label: 'Queue Flow', value: 'Grab Left → Pay Right' },
         ],
       },
       {
         id: 'halo',
         title: 'Twin Citrus Halo Ring Lights',
-        subtitle: 'Dual Aligned Overhead Pendants',
-        worldPos: [1.65, 3.42, 0.75],
-        camera: { position: [4.6, 3.7, 5.2], target: [0.4, 3.1, 0] },
-        dimensions: '2 × Ø 2.96m Rings · 3.3m Center-to-Center',
-        materials: ['Brushed Brass Rim', '12-Segment Citrus Diffuser', '12 Gold Suspension Rods'],
+        subtitle: 'Synchronized Concourse Pendants',
+        worldPos: [1.06, 3.18, 0.55],
+        camera: { position: [3.4, 3.3, 3.9], target: [0.2, 2.85, 0] },
+        dimensions: '2 × Ø 1.96m Rings · 2.12m Center Spacing',
+        materials: ['Brushed Brass Rim', '12-Segment Citrus Diffuser', '10 Gold Suspension Rods'],
         description:
-          'Two synchronized glowing orange-slice ring pendants trace the elongated concourse geometry, creating a cohesive sunlit canopy along the entire 6-meter bar.',
+          'Twin glowing citrus-slice rings aligned strictly within the 4.70m leased footprint overhead, anchoring the concourse bar visually.',
         metrics: [
-          { label: 'Light Array', value: 'Twin Synchronized Rings' },
-          { label: 'Elevation', value: '3.35m AFFL' },
+          { label: 'Light Array', value: 'Twin Ø 1.96m Rings' },
+          { label: 'Elevation', value: '3.12m AFFL' },
         ],
       },
     ],
@@ -927,15 +886,14 @@ function buildLinearConcourse(
 }
 
 // ============================================================================
-// VARIATION 3: SCULPTURAL WAVE / ASYMMETRIC LAYOUT
+// VARIATION 3: SCULPTURAL WAVE / ASYMMETRIC — EXACT 10.0 m² (4.45m × 2.65m)
 // ============================================================================
 function createWaveClosedPoints(scaleX: number, scaleZ: number, segs = 72): THREE.Vector2[] {
   const pts: THREE.Vector2[] = [];
   for (let i = 0; i < segs; i++) {
     const a = (i / segs) * Math.PI * 2;
-    // Organic kidney / S-wave closed parametric contour
-    const x = Math.cos(a) * scaleX + Math.sin(a * 2) * (scaleX * 0.14);
-    const z = Math.sin(a) * scaleZ + Math.sin(a * 2) * (scaleZ * 0.24) + Math.cos(a * 3) * (scaleZ * 0.08);
+    const x = Math.cos(a) * scaleX + Math.sin(a * 2) * (scaleX * 0.13);
+    const z = Math.sin(a) * scaleZ + Math.sin(a * 2) * (scaleZ * 0.22) + Math.cos(a * 3) * (scaleZ * 0.07);
     pts.push(new THREE.Vector2(x, z));
   }
   return pts;
@@ -966,244 +924,229 @@ function buildSculpturalWave(
   animatedDrums: THREE.Object3D[]
 ): KioskVariationBuild {
   const g = new THREE.Group();
-  const platformH = 0.08;
+  const platformH = 0.075;
   const counterH = 1.02;
 
-  addGroundContactAndGlow(g, 8.6, 5.8, 7.1, 4.4, platformH, mats);
+  addGroundContactAndGlow(g, 5.4, 3.6, 4.5, 2.85, platformH, mats);
 
-  // 1. Contoured S-Curve / Kidney-Shaped Warm Oak Wood Platform
-  const platPts = createWaveClosedPoints(3.65, 2.25, 84);
+  // 1. Exact 10.0 m² Contoured S-Curve Oak Platform (~4.45m × 2.65m organic area ≈ 10.0 m²)
+  const platPts = createWaveClosedPoints(2.24, 1.38, 84);
   const platShape = shapeFromPoints(platPts);
-  const platGeo = extrudeXZ(platShape, platformH, 0, 0.04, 0.02, 24);
-  applyPlanarXZUVs(platGeo, 0.25);
+  const platGeo = extrudeXZ(platShape, platformH, 0, 0.032, 0.016, 24);
+  applyPlanarXZUVs(platGeo, 0.34);
   const platform = new THREE.Mesh(platGeo, mats.oakPlatform);
   platform.receiveShadow = true;
   platform.castShadow = true;
   g.add(platform);
 
-  // 2. Flowing Wave Matte-White Counter (Primary 1.02m height + Sculpted 0.88m Lower Pickup Lobe!)
-  const outerPts = createWaveClosedPoints(2.72, 1.52, 84);
-  const innerPts = createWaveClosedPoints(2.12, 0.96, 84).reverse();
+  // 2. Flowing Matte-White S-Curve Counter + Stepped Lower Pickup Lobe
+  const outerPts = createWaveClosedPoints(1.88, 1.08, 84);
+  const innerPts = createWaveClosedPoints(1.38, 0.62, 84).reverse();
 
-  const kickShape = shapeFromPoints(createWaveClosedPoints(2.64, 1.45, 72));
-  const kick = new THREE.Mesh(extrudeXZ(kickShape, 0.1, platformH, 0.01, 0.01, 20), mats.toeKick);
+  const kickShape = shapeFromPoints(createWaveClosedPoints(1.82, 1.02, 72));
+  const kick = new THREE.Mesh(extrudeXZ(kickShape, 0.095, platformH, 0.01, 0.01, 20), mats.toeKick);
   kick.castShadow = true;
   g.add(kick);
 
   const counterShape = shapeFromPoints(outerPts);
   counterShape.holes.push(pathFromPoints(innerPts));
-
   const body = new THREE.Mesh(
-    extrudeXZ(counterShape, counterH - 0.12, platformH + 0.09, 0.022, 0.02, 24),
+    extrudeXZ(counterShape, counterH - 0.12, platformH + 0.09, 0.018, 0.016, 24),
     mats.matteWhiteCounter
   );
   body.castShadow = true;
   body.receiveShadow = true;
   g.add(body);
 
-  // Warm LED cove tracing the exact flowing wave perimeter
-  const ledCurvePts = outerPts.map((p) => new THREE.Vector3(p.x * 1.005, platformH + counterH - 0.03, p.y * 1.005));
-  const ledCurve = new THREE.CatmullRomCurve3(ledCurvePts, true);
-  const ledWave = new THREE.Mesh(new THREE.TubeGeometry(ledCurve, 96, 0.012, 8, true), mats.ledCove);
+  const ledCurvePts = outerPts.map((p) => new THREE.Vector3(p.x * 1.006, platformH + counterH - 0.03, p.y * 1.006));
+  const ledWave = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ledCurvePts, true), 96, 0.01, 8, true),
+    mats.ledCove
+  );
   g.add(ledWave);
 
-  // Rounded countertop cap
-  const topOuter = shapeFromPoints(createWaveClosedPoints(2.78, 1.58, 84));
-  topOuter.holes.push(pathFromPoints(createWaveClosedPoints(2.08, 0.92, 84).reverse()));
+  const topOuter = shapeFromPoints(createWaveClosedPoints(1.93, 1.12, 84));
+  topOuter.holes.push(pathFromPoints(createWaveClosedPoints(1.34, 0.58, 84).reverse()));
   const topCap = new THREE.Mesh(
-    extrudeXZ(topOuter, 0.055, platformH + counterH - 0.03, 0.02, 0.016, 24),
+    extrudeXZ(topOuter, 0.05, platformH + counterH - 0.03, 0.018, 0.014, 24),
     mats.counterTop
   );
   topCap.castShadow = true;
   topCap.receiveShadow = true;
   g.add(topCap);
 
-  // Sculptural stepped lower pickup shelf lobe nested on the front-right wave recess (h = 0.86m)
+  // Compact lower pickup lobe (0.86m high) nested cleanly inside the 10 m² oak curve
   const pickupLobe = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.68, 0.68, 0.86, 36),
+    new THREE.CylinderGeometry(0.46, 0.46, 0.86, 32),
     mats.matteWhiteCounter
   );
-  pickupLobe.scale.set(1.35, 1, 0.72);
-  pickupLobe.position.set(1.95, platformH + 0.43, 1.18);
+  pickupLobe.scale.set(1.3, 1, 0.72);
+  pickupLobe.position.set(1.32, platformH + 0.43, 0.78);
   pickupLobe.rotation.y = -0.28;
   pickupLobe.castShadow = true;
-  pickupLobe.receiveShadow = true;
   g.add(pickupLobe);
 
   const pickupTop = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.71, 0.71, 0.04, 36),
+    new THREE.CylinderGeometry(0.49, 0.49, 0.036, 32),
     mats.counterTop
   );
-  pickupTop.scale.set(1.35, 1, 0.72);
-  pickupTop.position.set(1.95, platformH + 0.87, 1.18);
+  pickupTop.scale.set(1.3, 1, 0.72);
+  pickupTop.position.set(1.32, platformH + 0.87, 0.78);
   pickupTop.rotation.y = -0.28;
   g.add(pickupTop);
 
-  const topY = platformH + counterH + 0.022;
+  const topY = platformH + counterH + 0.02;
 
-  // Integrated recessed backlit citraaha: sign along the primary front convex wave swell
-  const waveSign = createCurvedBacklitSign(2.55, 0.76, 0.62, -0.14, platformH + 0.53, mats);
-  waveSign.position.set(-0.22, 0, -0.78);
+  const waveSign = createCurvedBacklitSign(1.88, 0.78, 0.56, -0.14, platformH + 0.52, mats);
+  waveSign.position.set(-0.18, 0, -0.62);
   g.add(waveSign);
 
-  // 3. Sweeping Undulating Glass Panels Framed in Brushed Gold along the Rear & Side Wave
+  // 3. Undulating Rear Glass Shell + Double-Sided Edge-Lit Jute Icon
   const railPts: THREE.Vector2[] = [];
-  const waveSegs = 56;
+  const waveSegs = 52;
   for (let i = 0; i <= waveSegs; i++) {
-    const a = THREE.MathUtils.lerp(-Math.PI * 0.98, Math.PI * 0.16, i / waveSegs);
-    const rx = 3.35;
-    const rz = 2.02;
-    const x = Math.cos(a) * rx + Math.sin(a * 2) * (rx * 0.14);
-    const z = Math.sin(a) * rz + Math.sin(a * 2) * (rz * 0.24) + Math.cos(a * 3) * (rz * 0.08);
+    const a = THREE.MathUtils.lerp(-Math.PI * 0.96, Math.PI * 0.14, i / waveSegs);
+    const rx = 2.08;
+    const rz = 1.28;
+    const x = Math.cos(a) * rx + Math.sin(a * 2) * (rx * 0.13);
+    const z = Math.sin(a) * rz + Math.sin(a * 2) * (rz * 0.22) + Math.cos(a * 3) * (rz * 0.07);
     railPts.push(new THREE.Vector2(x, z));
   }
   const waveScreen = createSweepingGlassEnclosure(
     railPts,
     (t) => {
-      // Rhythmic double-crest sculptural undulation!
       const env = Math.sin(Math.min(1, Math.max(0, t)) * Math.PI);
-      const waveUndul = 0.26 * Math.sin(t * Math.PI * 3 - 0.4);
-      return 1.02 + Math.max(0, (1.42 + waveUndul) * Math.pow(env, 0.65));
+      const waveUndul = 0.22 * Math.sin(t * Math.PI * 3 - 0.4);
+      return 1.04 + Math.max(0, (1.36 + waveUndul) * Math.pow(env, 0.65));
     },
     platformH,
     mats,
-    8
+    7
   );
   g.add(waveScreen);
 
-  // Large Woven Jute citraaha: Icon Sculpture centered on undulating rear glass wall
-  const waveJuteEmblem = createJuteIconLogo(mats, 1.48, 3.8);
-  waveJuteEmblem.position.set(-0.2, platformH + 1.72, -1.96);
+  const waveJuteEmblem = createJuteIconLogo(mats, 1.24, 2.6);
+  waveJuteEmblem.position.set(-0.14, platformH + 1.7, -1.25);
   waveJuteEmblem.rotation.y = 0.08;
   g.add(waveJuteEmblem);
 
-  // 4. Inner Stainless Prep Core & Equipment nested inside the S-Curve
-  const prepBench = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.92, 0.64), mats.stainlessSteel);
-  prepBench.position.set(-0.35, platformH + 0.46, -0.12);
-  prepBench.rotation.y = 0.14;
-  prepBench.castShadow = true;
-  g.add(prepBench);
-
+  // 4. Perimeter-Integrated Equipment Leaving Clear Organic Staff Core
   const juicer1 = createOrangeJuicer(mats, animatedDrums);
-  juicer1.position.set(-0.82, platformH + 0.92, -0.05);
+  juicer1.position.set(-0.56, topY, -0.78);
   juicer1.rotation.y = 0.15;
+  juicer1.scale.setScalar(0.88);
   g.add(juicer1);
 
   const juicer2 = createOrangeJuicer(mats, animatedDrums);
-  juicer2.position.set(-0.08, platformH + 0.92, -0.16);
-  juicer2.rotation.y = 0.15;
+  juicer2.position.set(0.08, topY, -0.84);
+  juicer2.rotation.y = 0.08;
+  juicer2.scale.setScalar(0.88);
   g.add(juicer2);
 
   const sink = createPrepSink(mats);
-  sink.position.set(-1.55, platformH + 0.92, -0.02);
-  sink.rotation.y = 0.3;
+  sink.position.set(-1.26, topY - 0.005, -0.52);
+  sink.rotation.y = 0.55;
+  sink.scale.setScalar(0.82);
   g.add(sink);
 
   const espresso = createEspressoUnit(mats);
-  espresso.position.set(0.68, platformH + 0.92, -0.25);
-  espresso.rotation.y = -0.2;
+  espresso.position.set(0.76, topY, -0.82);
+  espresso.rotation.y = -0.22;
+  espresso.scale.setScalar(0.84);
   g.add(espresso);
 
   const b1 = createBaristaFigure(mats, 'juicing');
-  b1.position.set(-0.45, platformH, 0.48);
-  b1.rotation.y = Math.PI + 0.12;
+  b1.position.set(-0.34, platformH, -0.02);
+  b1.rotation.y = Math.PI + 0.1;
   g.add(b1);
 
   const b2 = createBaristaFigure(mats, 'serving');
-  b2.position.set(1.05, platformH, 0.32);
+  b2.position.set(0.68, platformH, 0.06);
   b2.rotation.y = 0.35;
   g.add(b2);
 
-  // Countertop POS, Menu, Bottles (on both main wave & lower stepped pickup counter!)
   const pos = createPosTerminal(mats);
-  pos.position.set(1.25, topY, 1.05);
+  pos.position.set(0.76, topY, 0.76);
   pos.rotation.y = 0.25;
+  pos.scale.setScalar(0.88);
   g.add(pos);
 
   const menu = createMenuStand(mats);
-  menu.position.set(0.62, topY, 1.38);
-  menu.rotation.y = 0.18;
+  menu.position.set(0.28, topY, 0.94);
+  menu.rotation.y = 0.15;
+  menu.scale.setScalar(0.88);
   g.add(menu);
 
-  const pickupBottles = createBottleDisplay(mats, 5, 2, 0.088);
-  pickupBottles.position.set(1.95, platformH + 0.89, 1.2);
+  const pickupBottles = createBottleDisplay(mats, 4, 2, 0.08);
+  pickupBottles.position.set(1.32, platformH + 0.89, 0.78);
   pickupBottles.rotation.y = -0.28;
   g.add(pickupBottles);
 
-  const shelf = createGrabAndGoShelf(mats, 1.18);
-  shelf.position.set(1.88, topY, -0.28);
-  shelf.rotation.y = -0.68;
-  g.add(shelf);
-
-  const basket1 = createOrangeBasket(mats, 0.23);
-  basket1.position.set(-0.55, topY, 1.48);
+  const basket1 = createOrangeBasket(mats, 0.18);
+  basket1.position.set(-0.46, topY, 0.98);
   g.add(basket1);
 
-  const basket2 = createOrangeBasket(mats, 0.2);
-  basket2.position.set(-1.72, topY, 1.08);
-  g.add(basket2);
-
-  // 5. Asymmetrical Overlapping Cluster of TWO Glowing Citrus-Slice Ring Lights
+  // 5. Overlapping Staggered Cluster of TWO Citrus Halo Ring Lights (proportioned to 10 m²)
   const haloPrimary = createCitrusRingLight(mats, {
-    outerRadius: 1.72,
-    innerRadius: 0.98,
-    heightY: 3.52,
-    rodCount: 6,
-    lightIntensity: 5.5,
+    outerRadius: 1.12,
+    innerRadius: 0.64,
+    heightY: 3.28,
+    rodCount: 5,
+    lightIntensity: 3.8,
   });
-  haloPrimary.group.position.set(-0.78, 0, -0.1);
+  haloPrimary.group.position.set(-0.52, 0, -0.08);
   g.add(haloPrimary.group);
 
   const haloSecondary = createCitrusRingLight(mats, {
-    outerRadius: 1.32,
-    innerRadius: 0.74,
-    heightY: 3.16,
+    outerRadius: 0.88,
+    innerRadius: 0.48,
+    heightY: 2.98,
     rodCount: 5,
-    lightIntensity: 4.5,
+    lightIntensity: 3.2,
   });
-  haloSecondary.group.position.set(1.12, 0, 0.26);
+  haloSecondary.group.position.set(0.76, 0, 0.18);
   g.add(haloSecondary.group);
 
   return {
     id: 'wave',
-    name: 'Sculptural Wave Island',
+    name: 'Sculptural Wave Island (10 m²)',
     shortLabel: '03 · Sculptural Wave',
-    footprintSpec: '7.3m × 4.5m Contoured Oak · Overlapping Halos · 26.8 m²',
+    footprintSpec: '10.0 m² Exact · 4.45m × 2.65m Wave · Overlapping Halos',
     summary:
-      'Organic S-curve kidney-shaped island with dual counter heights for standing service and quick pickup, flowing undulating gold glass barriers, and two overlapping citrus ring lights.',
+      'Organic 10.0 m² S-curve island with dual-height pickup counter, perimeter-integrated juicing arc, undulating gold-framed glass cradling the edge-lit Jute icon, and two overlapping ring lights.',
     group: g,
     ringLights: [haloPrimary.light, haloSecondary.light],
     cameras: {
-      overview: { position: [5.6, 3.45, 6.2], target: [0.1, 1.35, 0] },
-      customer: { position: [1.55, 1.62, 5.25], target: [0.2, 1.12, 0.2] },
-      barista: { position: [0.1, 6.5, 2.4], target: [0, 1.05, 0] },
+      overview: { position: [4.2, 2.65, 4.75], target: [0.05, 1.22, 0] },
+      customer: { position: [1.1, 1.56, 3.8], target: [0.1, 1.1, 0.1] },
+      barista: { position: [0.05, 4.85, 1.85], target: [0, 1.0, 0] },
     },
     hotspots: [
       {
         id: 'juicing',
-        title: 'Curved Live Juicing Core',
-        subtitle: 'Ergonomic S-Curve Prep Bench',
-        worldPos: [-0.45, 2.08, -0.1],
-        camera: { position: [0.85, 2.25, 3.1], target: [-0.45, 1.35, -0.1] },
-        dimensions: '2.3m Angled Stainless Bench · Dual Juicers',
-        materials: ['304 Stainless Steel', 'Clear Acrylic Shields', 'Fresh Valencia Oranges'],
+        title: 'Curved Live Press Arc',
+        subtitle: 'Perimeter S-Curve Prep Zone',
+        worldPos: [-0.26, 1.92, -0.8],
+        camera: { position: [0.7, 2.0, 2.1], target: [-0.25, 1.32, -0.72] },
+        dimensions: '10.0 m² Organic Plan · Dual Automatic Juicers',
+        materials: ['304 Stainless Steel', 'Clear Acrylic Shields', 'Valencia Oranges'],
         description:
-          'Positioned along the primary swell of the S-curve so travelers approaching from any diagonal witness fresh Valencia oranges cold-pressed live.',
+          'Curved rear prep line wraps ergonomically around the staff pocket so 2 baristas operate effortlessly inside the compact 10 m² kidney-shaped footprint.',
         metrics: [
-          { label: 'Ergonomics', value: 'Curved Staff Reach' },
-          { label: 'Dual Height', value: '1.02m / 0.86m Counter' },
+          { label: 'Leased Area', value: '10.0 m² Exact' },
+          { label: 'Dual Height', value: '1.02m / 0.86m Lobe' },
         ],
       },
       {
         id: 'signage',
         title: 'Convex Wave citraaha: Sign',
         subtitle: 'Spline-Curved Backlit Fascia',
-        worldPos: [-0.55, 0.64, 1.72],
-        camera: { position: [-0.15, 1.25, 4.45], target: [-0.45, 0.68, 1.5] },
-        dimensions: '1.94m Curved Arc × 0.62m · Warm Cove',
-        materials: ['Thermoformed Solid Surface', 'Bronze Sans Typography', 'Warm Perimeter LED'],
+        worldPos: [-0.36, 0.62, 1.22],
+        camera: { position: [-0.08, 1.18, 3.45], target: [-0.32, 0.66, 1.05] },
+        dimensions: '1.46m Curved Arc × 0.56m · Warm Cove',
+        materials: ['Thermoformed Solid Surface', 'Bronze Typography', 'Warm Perimeter LED'],
         description:
-          'Custom thermoformed backlit niche hugging the flowing front curve, accented by a continuous warm LED wave strip under the counter lip.',
+          'Thermoformed backlit niche following the primary front swell of the 10 m² S-wave counter, accented with continuous warm under-lip cove lighting.',
         metrics: [
           { label: 'Geometry', value: 'Continuous S-Spline' },
           { label: 'Glow Temp', value: '3000K Warm Gold' },
@@ -1212,31 +1155,31 @@ function buildSculpturalWave(
       {
         id: 'grab-and-go',
         title: 'Stepped Pickup Lobe & Bottles',
-        subtitle: 'Dual-Height Express Collection',
-        worldPos: [1.95, 1.18, 1.22],
-        camera: { position: [3.8, 1.85, 3.2], target: [1.65, 1.05, 0.95] },
-        dimensions: '0.86m Lower Pickup Counter + Vertical Shelf',
-        materials: ['Matte White Corian', 'Brushed Gold Shelving', 'Chilled 250ml Bottles'],
+        subtitle: '0.86m ADA Express Collection',
+        worldPos: [1.32, 1.14, 0.8],
+        camera: { position: [2.75, 1.72, 2.35], target: [1.1, 1.02, 0.65] },
+        dimensions: '0.86m Stepped Lobe · Chilled 250ml Bottles',
+        materials: ['Matte White Corian', 'Clear Glass Bottles', 'Brushed Gold Caps'],
         description:
-          'A sculptural lower pickup lobe separates quick bottle collection from standing orders, reducing queue friction while keeping JustPure, ZingShield, and OasisMint within effortless reach.',
+          'Low-profile pickup lobe separates bottled Grab & Go collection from standing orders without adding any extra square meterage.',
         metrics: [
-          { label: 'ADA Friendly', value: '0.86m Low Pickup Zone' },
-          { label: 'Display', value: 'Lobe + 3-Tier Rack' },
+          { label: 'Pickup Height', value: '860 mm Accessible' },
+          { label: 'Footprint', value: 'Integrated in 10 m²' },
         ],
       },
       {
         id: 'halo',
         title: 'Overlapping Citrus Halo Cluster',
-        subtitle: 'Asymmetrical Staggered Ring Lights',
-        worldPos: [0.35, 3.38, 0.15],
-        camera: { position: [4.4, 3.85, 4.9], target: [0.15, 3.15, 0] },
-        dimensions: 'Ø 3.44m @ 3.52m + Ø 2.64m @ 3.16m',
-        materials: ['Brushed Brass Hoops', 'Amber Citrus Diffusers', '11 Suspension Rods'],
+        subtitle: 'Staggered Asymmetrical Rings',
+        worldPos: [0.24, 3.18, 0.12],
+        camera: { position: [3.3, 3.35, 3.75], target: [0.1, 2.9, 0] },
+        dimensions: 'Ø 2.24m @ 3.28m + Ø 1.76m @ 2.98m',
+        materials: ['Brushed Brass Hoops', 'Amber Citrus Diffusers', '10 Suspension Rods'],
         description:
-          'Two overlapping glowing citrus-slice rings suspended at staggered elevations mirror the kiosk’s asymmetrical S-curve and create a striking sculptural focal point.',
+          'Layered cluster of two overlapping citrus-slice ring lights suspended cleanly within the 10 m² footprint overhead.',
         metrics: [
-          { label: 'Elevation Offset', value: '360mm Layered Depth' },
-          { label: 'Visual Identity', value: 'Signature Atrium Art' },
+          { label: 'Elevation Offset', value: '300 mm Layered Depth' },
+          { label: 'Air-Rights Fit', value: 'Within 10 m² Lease' },
         ],
       },
     ],
@@ -1244,40 +1187,38 @@ function buildSculpturalWave(
 }
 
 // ============================================================================
-// VARIATION 4: COMPACT CORNER / L-SHAPED JUNCTION LAYOUT
+// VARIATION 4: COMPACT CORNER / L-SHAPED — EXACT 10.0 m² (3.25m × 3.15m)
 // ============================================================================
+// Area: 3.25m × 3.15m (r = 0.50m) => 10.2375 - 0.214 = 10.02 m² (~10.0 m²)
 function buildCompactCorner(
   mats: KioskMaterialPalette,
   animatedDrums: THREE.Object3D[]
 ): KioskVariationBuild {
   const g = new THREE.Group();
-  const platformH = 0.08;
+  const platformH = 0.075;
   const counterH = 1.02;
 
-  addGroundContactAndGlow(g, 5.9, 5.6, 4.7, 4.5, platformH, mats);
+  addGroundContactAndGlow(g, 4.1, 4.0, 3.35, 3.25, platformH, mats);
 
-  // 1. Fitted Compact Rounded-Square / L-Friendly Warm Oak Wood Platform (4.7m x 4.4m)
-  const platShape = createRoundedRectShape(4.7, 4.4, 0.95);
-  const platGeo = extrudeXZ(platShape, platformH, 0, 0.04, 0.02, 36);
-  applyPlanarXZUVs(platGeo, 0.25);
+  // 1. Exact 10.0 m² Compact Corner Warm Oak Platform (3.25m × 3.15m)
+  const platShape = createRoundedRectShape(3.25, 3.15, 0.52);
+  const platGeo = extrudeXZ(platShape, platformH, 0, 0.032, 0.016, 36);
+  applyPlanarXZUVs(platGeo, 0.34);
   const platform = new THREE.Mesh(platGeo, mats.oakPlatform);
   platform.receiveShadow = true;
   platform.castShadow = true;
   g.add(platform);
 
-  // 2. Compact L-Shaped Matte-White Counter (Wrapping Front +Z and Right +X Junction Approaches)
-  // Shape space: X is world X, Y is -world Z (so front +Z is negative Y in shape space!)
+  // 2. Tight Ergonomic L-Shaped Matte-White Counter (0.52m counter depth, 1.65m × 1.55m clear staff zone!)
   const buildLShape = (pad = 0) => {
     const s = new THREE.Shape();
-    const r = 0.34;
-    // Outer L boundary: spans X in [-1.65-pad, 1.75+pad], shape-Y in [-1.55-pad, 1.55+pad]
-    // Inner cutout at rear-left (X in [-1.65, 1.05], shape-Y in [-0.88, 1.55])
-    const xL = -1.65 - pad;
-    const xR = 1.75 + pad;
-    const xIn = 1.08 - pad;
-    const yBot = -1.55 - pad; // World +Z front edge
-    const yIn = -0.88 + pad; // World +Z inner edge
-    const yTop = 1.48 + pad; // World -Z rear end of right wing
+    const r = 0.24;
+    const xL = -1.32 - pad;
+    const xR = 1.38 + pad;
+    const xIn = 0.86 - pad;
+    const yBot = -1.26 - pad; // World +Z front edge
+    const yIn = -0.74 + pad;  // Inner counter edge
+    const yTop = 1.18 + pad;  // World -Z rear end of right wing
 
     s.moveTo(xL + r, yBot);
     s.lineTo(xR - r, yBot);
@@ -1295,69 +1236,60 @@ function buildCompactCorner(
     return s;
   };
 
-  // Toe-kick base
-  const kick = new THREE.Mesh(extrudeXZ(buildLShape(-0.05), 0.1, platformH, 0.01, 0.01, 24), mats.toeKick);
+  const kick = new THREE.Mesh(extrudeXZ(buildLShape(-0.045), 0.095, platformH, 0.01, 0.01, 24), mats.toeKick);
   kick.castShadow = true;
   g.add(kick);
 
-  // L-Shaped matte-white counter body
   const lBody = new THREE.Mesh(
-    extrudeXZ(buildLShape(0), counterH - 0.12, platformH + 0.09, 0.02, 0.02, 28),
+    extrudeXZ(buildLShape(0), counterH - 0.12, platformH + 0.09, 0.018, 0.016, 28),
     mats.matteWhiteCounter
   );
   lBody.castShadow = true;
   lBody.receiveShadow = true;
   g.add(lBody);
 
-  // Smooth overhanging countertop
   const lTop = new THREE.Mesh(
-    extrudeXZ(buildLShape(0.04), 0.055, platformH + counterH - 0.03, 0.02, 0.016, 28),
+    extrudeXZ(buildLShape(0.035), 0.05, platformH + counterH - 0.03, 0.018, 0.014, 28),
     mats.counterTop
   );
   lTop.castShadow = true;
   lTop.receiveShadow = true;
   g.add(lTop);
 
-  // Warm under-lip LED strips along both front (+Z) and right (+X) customer facades
-  const ledFront = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.018, 0.018), mats.ledCove);
-  ledFront.position.set(0.05, platformH + counterH - 0.032, 1.56);
+  const ledFront = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.016, 0.016), mats.ledCove);
+  ledFront.position.set(0.03, platformH + counterH - 0.032, 1.27);
   g.add(ledFront);
 
-  const ledSide = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 2.45), mats.ledCove);
-  ledSide.position.set(1.76, platformH + counterH - 0.032, 0.02);
+  const ledSide = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.016, 1.95), mats.ledCove);
+  ledSide.position.set(1.39, platformH + counterH - 0.032, -0.02);
   g.add(ledSide);
 
-  const topY = platformH + counterH + 0.022;
+  const topY = platformH + counterH + 0.02;
 
-  // Prominent Front Recessed Backlit citraaha: Sign facing incoming passengers
-  const frontSign = createFlatBacklitSign(2.05, 0.64, mats);
-  frontSign.position.set(-0.05, platformH + 0.53, 1.562);
+  // Dual perpendicular recessed backlit citraaha: signs
+  const frontSign = createFlatBacklitSign(1.62, 0.56, mats);
+  frontSign.position.set(-0.02, platformH + 0.52, 1.272);
   g.add(frontSign);
 
-  // Secondary Backlit citraaha: Sign on Right Concourse Leg
-  const sideSign = createFlatBacklitSign(1.62, 0.58, mats);
-  sideSign.position.set(1.762, platformH + 0.53, -0.05);
+  const sideSign = createFlatBacklitSign(1.36, 0.52, mats);
+  sideSign.position.set(1.392, platformH + 0.52, -0.04);
   sideSign.rotation.y = Math.PI / 2;
   g.add(sideSign);
 
-  // 3. Sweeping Curved Tempered Glass Guardrails with Brushed-Gold Detailing
-  // Wrapping around the rear-left corner (-X, -Z) and arching gracefully over the prep station!
+  // 3. Sweeping Curved Corner Glass Guardrail + Double-Sided Edge-Lit Jute Icon Sculpture
   const cornerPts: THREE.Vector2[] = [];
-  const segs = 46;
+  const segs = 44;
   for (let i = 0; i <= segs; i++) {
     const t = i / segs;
     if (t < 0.35) {
-      // Left side going from front-left (+Z) toward rear-left corner (-Z)
       const u = t / 0.35;
-      cornerPts.push(new THREE.Vector2(-2.05, THREE.MathUtils.lerp(1.45, -1.15, u)));
+      cornerPts.push(new THREE.Vector2(-1.5, THREE.MathUtils.lerp(1.1, -0.88, u)));
     } else if (t < 0.55) {
-      // Smooth curved corner bend at rear-left
       const a = THREE.MathUtils.lerp(Math.PI, Math.PI * 1.5, (t - 0.35) / 0.2);
-      cornerPts.push(new THREE.Vector2(-1.25 + Math.cos(a) * 0.8, -1.15 + Math.sin(a) * 0.8));
+      cornerPts.push(new THREE.Vector2(-0.92 + Math.cos(a) * 0.58, -0.88 + Math.sin(a) * 0.58));
     } else {
-      // Rear flank extending across behind juicers to rear-right edge
       const u = (t - 0.55) / 0.45;
-      cornerPts.push(new THREE.Vector2(THREE.MathUtils.lerp(-1.25, 1.85, u), -1.95));
+      cornerPts.push(new THREE.Vector2(THREE.MathUtils.lerp(-0.92, 1.38, u), -1.46));
     }
   }
   const cornerScreen = createSweepingGlassEnclosure(
@@ -1365,7 +1297,7 @@ function buildCompactCorner(
     (t) => {
       const start = THREE.MathUtils.smoothstep(t, 0.02, 0.24);
       const end = 1 - THREE.MathUtils.smoothstep(t, 0.78, 0.98);
-      return 1.02 + 1.5 * start * end;
+      return 1.04 + 1.46 * start * end;
     },
     platformH,
     mats,
@@ -1373,142 +1305,143 @@ function buildCompactCorner(
   );
   g.add(cornerScreen);
 
-  // Large Woven Jute citraaha: Icon Sculpture centered on rear glass wall
-  const cornerJuteEmblem = createJuteIconLogo(mats, 1.44, 0);
-  cornerJuteEmblem.position.set(-0.05, platformH + 1.68, -1.92);
+  const cornerJuteEmblem = createJuteIconLogo(mats, 1.22, 0);
+  cornerJuteEmblem.position.set(-0.08, platformH + 1.68, -1.44);
   g.add(cornerJuteEmblem);
 
-  // 4. Ergonomic Inner L-Workspace: Rear Stainless Prep Bench + Dual Juicers + Sink + Fridge
-  const backBench = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.92, 0.65), mats.stainlessSteel);
-  backBench.position.set(-0.35, platformH + 0.46, -1.12);
+  // 4. Compact 10.0 m² Inner Stainless Prep Wall (0.54m deep, 1.65m × 1.55m clear staff zone!)
+  const backBench = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.92, 0.54), mats.stainlessSteel);
+  backBench.position.set(-0.28, platformH + 0.46, -1.04);
   backBench.castShadow = true;
   g.add(backBench);
 
-  const fridge = createUnderCounterFridge(1.15, 0.84, 0.5, mats);
-  fridge.position.set(-0.25, platformH, -1.04);
+  const fridge = createUnderCounterFridge(0.95, 0.82, 0.44, mats);
+  fridge.position.set(-0.22, platformH, -0.98);
   g.add(fridge);
 
-  // Dual Automatic Orange Juicers framed dramatically behind the front L-counter
   const juicer1 = createOrangeJuicer(mats, animatedDrums);
-  juicer1.position.set(-0.55, platformH + 0.92, -1.06);
+  juicer1.position.set(-0.46, platformH + 0.92, -1.0);
+  juicer1.scale.setScalar(0.88);
   g.add(juicer1);
 
   const juicer2 = createOrangeJuicer(mats, animatedDrums);
-  juicer2.position.set(0.16, platformH + 0.92, -1.06);
+  juicer2.position.set(0.18, platformH + 0.92, -1.0);
+  juicer2.scale.setScalar(0.88);
   g.add(juicer2);
 
-  // Prep Sink & Espresso unit
   const sink = createPrepSink(mats);
-  sink.position.set(-1.26, platformH + 0.92, -1.06);
+  sink.position.set(-1.02, platformH + 0.92, -1.0);
+  sink.scale.setScalar(0.8);
   g.add(sink);
 
   const espresso = createEspressoUnit(mats);
-  espresso.position.set(0.76, platformH + 0.92, -1.08);
+  espresso.position.set(0.58, platformH + 0.92, -1.02);
+  espresso.scale.setScalar(0.82);
   g.add(espresso);
 
-  // Baristas inside compact ergonomic L-zone
   const b1 = createBaristaFigure(mats, 'juicing');
-  b1.position.set(-0.25, platformH, -0.45);
+  b1.position.set(-0.26, platformH, -0.34);
   b1.rotation.y = Math.PI;
   g.add(b1);
 
   const b2 = createBaristaFigure(mats, 'serving');
-  b2.position.set(0.68, platformH, 0.35);
+  b2.position.set(0.45, platformH, 0.25);
   b2.rotation.y = 0.6;
   g.add(b2);
 
-  // Countertop POS, Menu Stand, Bottled Orange Juice Display & Fresh Orange Baskets
   const pos = createPosTerminal(mats);
-  pos.position.set(1.38, topY, 0.65);
+  pos.position.set(1.1, topY, 0.52);
   pos.rotation.y = Math.PI / 2 - 0.3;
+  pos.scale.setScalar(0.88);
   g.add(pos);
 
   const menu = createMenuStand(mats);
-  menu.position.set(1.32, topY, 1.18);
+  menu.position.set(1.04, topY, 0.96);
   menu.rotation.y = 0.55;
+  menu.scale.setScalar(0.88);
   g.add(menu);
 
-  const bottlesSide = createBottleDisplay(mats, 5, 2, 0.088);
-  bottlesSide.position.set(1.42, topY, -0.35);
+  const bottlesSide = createBottleDisplay(mats, 4, 2, 0.08);
+  bottlesSide.position.set(1.12, topY, -0.28);
   bottlesSide.rotation.y = Math.PI / 2;
   g.add(bottlesSide);
 
-  const bottlesFront = createBottleDisplay(mats, 4, 2, 0.088);
-  bottlesFront.position.set(-1.05, topY, 1.24);
+  const bottlesFront = createBottleDisplay(mats, 4, 2, 0.08);
+  bottlesFront.position.set(-0.82, topY, 0.98);
   g.add(bottlesFront);
 
-  const basket = createOrangeBasket(mats, 0.22);
-  basket.position.set(0.42, topY, 1.22);
+  const basket = createOrangeBasket(mats, 0.18);
+  basket.position.set(0.28, topY, 0.98);
   g.add(basket);
 
-  // 5. Single Suspended Glowing Citrus-Slice Ring Light Centered Above the Corner Core
+  // 5. Focused Overhead Citrus Halo Ring Light proportioned to 10 m² corner box
   const halo = createCitrusRingLight(mats, {
-    outerRadius: 1.72,
-    innerRadius: 0.98,
-    heightY: 3.36,
+    outerRadius: 1.24,
+    innerRadius: 0.7,
+    heightY: 3.14,
     rodCount: 6,
-    lightIntensity: 6.0,
+    lightIntensity: 4.4,
   });
-  halo.group.position.set(0.05, 0, -0.1);
+  halo.group.position.set(0.02, 0, -0.06);
   g.add(halo.group);
 
   return {
     id: 'corner',
-    name: 'Compact L-Shaped Corner',
+    name: 'Compact L-Shaped Corner (10 m²)',
     shortLabel: '04 · Compact L-Corner',
-    footprintSpec: '4.7m × 4.4m Junction Footprint · 20.1 m²',
+    footprintSpec: '10.0 m² Exact · 3.25m × 3.15m · 2.56 m² Staff Zone',
     summary:
-      'High-efficiency L-shaped corner kiosk engineered for tight airport terminal junctions—maximizing dual-corridor passenger visibility with a compact ergonomic prep core.',
+      'Ultra-efficient 10.0 m² (3.25m × 3.15m) junction-corner layout delivering maximum linear counter frontage (4.6m) with a compact 1-to-2 barista triangle.',
     group: g,
     ringLights: [halo.light],
     cameras: {
-      overview: { position: [5.1, 3.25, 5.5], target: [0.05, 1.3, 0] },
-      customer: { position: [2.4, 1.62, 4.45], target: [0.15, 1.12, 0.15] },
-      barista: { position: [0.1, 5.8, 2.1], target: [0, 1.05, -0.1] },
+      overview: { position: [3.85, 2.55, 4.25], target: [0.02, 1.18, 0] },
+      customer: { position: [1.85, 1.56, 3.45], target: [0.1, 1.08, 0.1] },
+      barista: { position: [0.05, 4.55, 1.65], target: [0, 1.0, -0.08] },
     },
     hotspots: [
       {
         id: 'juicing',
-        title: 'Ergonomic L-Core Juicing Wall',
-        subtitle: 'Dual Juicers, Sink & Cold Storage',
-        worldPos: [-0.2, 2.08, -1.04],
-        camera: { position: [1.1, 2.25, 2.4], target: [-0.2, 1.35, -0.95] },
-        dimensions: '2.55m Integrated Stainless Prep Wall',
-        materials: ['304 Brushed Stainless', 'Dual Commercial Presses', 'Chrome Gooseneck Sink'],
+        title: 'Rear L-Core Prep Wall',
+        subtitle: '2.05m Stainless Bench · Zero Wasted Steps',
+        worldPos: [-0.16, 1.92, -0.98],
+        camera: { position: [0.9, 2.0, 1.85], target: [-0.16, 1.32, -0.9] },
+        dimensions: '2.05m × 0.54m Bench · 1.65m × 1.55m Staff Floor',
+        materials: ['304 Brushed Stainless', 'Dual Automatic Presses', 'Chrome Prep Sink'],
         description:
-          'Tight, zero-waste rear stainless bench putting both automatic orange juicers, prep sink, and refrigeration within one step of both L-counter customer faces.',
+          'Classic commercial triangle placing juicers, sink, chiller, and POS within 1 step inside the exact 10.0 m² corner concession footprint.',
         metrics: [
-          { label: 'Footprint', value: 'Compact 20.1 m²' },
-          { label: 'Staff Efficiency', value: '1–2 Barista Optimal' },
+          { label: 'Leased Footprint', value: '10.02 m² (3.25×3.15m)' },
+          { label: 'Work Triangle', value: '1–2 Barista Optimal' },
         ],
       },
       {
         id: 'signage',
-        title: 'Junction-Facing citraaha: Signs',
+        title: 'Junction citraaha: Signs',
         subtitle: 'Dual Perpendicular Backlit Faces',
-        worldPos: [-0.05, 0.64, 1.62],
-        camera: { position: [1.45, 1.25, 4.25], target: [0.25, 0.68, 1.25] },
-        dimensions: '2.05m Front + 1.62m Side Backlit Panels',
+        worldPos: [-0.02, 0.62, 1.32],
+        camera: { position: [1.1, 1.18, 3.3], target: [0.18, 0.66, 1.02] },
+        dimensions: '1.62m Front + 1.36m Side Backlit Panels',
         materials: ['Matte White Corian', 'Brushed Gold Trim', '3000K Backlit Halo'],
         description:
-          'Dual perpendicular backlit citraaha: niches greet travelers approaching from intersecting airport piers—converting corner traffic into instant visual stops.',
+          'Dual perpendicular backlit citraaha: niches greet converging corridor streams across 270° of terminal junction sightlines.',
         metrics: [
-          { label: 'Sightlines', value: '270° Junction Coverage' },
-          { label: 'Accent Light', value: 'Dual-Edge Warm Cove' },
+          { label: 'Sightlines', value: '270° Corner Exposure' },
+          { label: 'Frontage', value: '4.6m Active Counter' },
         ],
       },
       {
         id: 'grab-and-go',
-        title: 'Corner POS & Grab-and-Go Bar',
-        subtitle: 'Dual-Access Bottled Display',
-        worldPos: [1.42, 1.35, 0.15],
-        camera: { position: [3.75, 1.85, 2.1], target: [1.2, 1.15, 0.25] },
+        title: 'Corner POS & Bottle Runs',
+        subtitle: 'Order Side / Pickup Front Split',
+        worldPos: [1.12, 1.3, 0.12],
+        camera: { position: [2.85, 1.72, 1.65], target: [0.95, 1.12, 0.2] },
         dimensions: 'Dual Bottle Runs + Corner Express POS',
         materials: ['250ml Glass Bottles', 'Touchscreen POS', 'Warm Oak Menu Stand'],
         description:
-          'Angled corner ordering zone pairing touchscreen checkout with chilled rows of JustPure, ZingShield, and OasisMint bottles on both legs of the L-counter.',
+          'Separates ordering (right leg) from fresh-pressed pickup (front leg) to eliminate queue congestion around a compact 10 m² footprint.',
         metrics: [
-          { label: 'Queue Split', value: 'Order Side / Pickup Front' },
+          { label: 'Queue Split', value: 'Side Order / Front Pickup' },
           { label: 'ROI Target', value: '6-Month Break-Even' },
         ],
       },
@@ -1516,15 +1449,15 @@ function buildCompactCorner(
         id: 'halo',
         title: 'Junction Citrus Halo Pendant',
         subtitle: 'Focused Overhead Citrus Beacon',
-        worldPos: [0.05, 3.42, 0.95],
-        camera: { position: [3.95, 3.6, 4.45], target: [0.05, 3.1, -0.1] },
-        dimensions: 'Ø 3.44m Ring · 6 Brushed Gold Rods',
+        worldPos: [0.02, 3.2, 0.72],
+        camera: { position: [3.0, 3.25, 3.55], target: [0.02, 2.85, -0.06] },
+        dimensions: 'Ø 2.48m Ring · 6 Brushed Gold Rods',
         materials: ['Brushed Brass Rim', '12-Segment Amber Diffuser', '2800K LED Core'],
         description:
-          'Suspended squarely above the compact L-junction prep core, illuminating the stacked Valencia oranges and acting as a warm architectural landmark above terminal crowds.',
+          'Suspended cleanly inside the 3.25m × 3.15m leased boundary above the corner prep core, marking citraaha: clearly across terminal intersections.',
         metrics: [
-          { label: 'Ring Scale', value: 'Ø 3.44m Compact Hero' },
-          { label: 'Elevation', value: '3.36m AFFL' },
+          { label: 'Ring Scale', value: 'Ø 2.48m Compact Hero' },
+          { label: 'Elevation', value: '3.14m AFFL' },
         ],
       },
     ],
