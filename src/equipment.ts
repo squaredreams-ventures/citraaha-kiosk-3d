@@ -247,37 +247,91 @@ export function createEspressoUnit(mats: KioskMaterialPalette): THREE.Group {
 export function createPosTerminal(mats: KioskMaterialPalette): THREE.Group {
   const g = new THREE.Group();
 
-  // Weighted matte-black base
-  const base = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.035, 0.22), mats.posBody);
+  // Weighted matte-charcoal architectural plinth with subtle brushed-brass foot trim
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.036, 0.24), mats.posBody);
   base.position.y = 0.018;
   base.castShadow = true;
   g.add(base);
 
-  // Angled neck
-  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.2, 0.05), mats.posBody);
-  neck.position.set(0, 0.12, -0.02);
-  neck.rotation.x = -0.22;
+  const brassFoot = new THREE.Mesh(new THREE.BoxGeometry(0.268, 0.008, 0.248), mats.brushedGold);
+  brassFoot.position.y = 0.006;
+  g.add(brassFoot);
+
+  // Sleek tapered architectural pylon neck
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.26, 0.055), mats.posBody);
+  neck.position.set(0, 0.145, -0.025);
+  neck.rotation.x = -0.18;
+  neck.castShadow = true;
   g.add(neck);
 
-  // Sleek touchscreen bezel + glowing display
+  // High-contrast portrait self-order touchscreen bezel + luminous UI screen
   const screenGroup = new THREE.Group();
-  screenGroup.position.set(0, 0.24, 0.01);
-  screenGroup.rotation.x = -0.45;
+  screenGroup.position.set(0, 0.34, 0.012);
+  screenGroup.rotation.x = -0.3;
 
-  const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.21, 0.022), mats.posBody);
+  const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.285, 0.37, 0.024), mats.posBody);
   bezel.castShadow = true;
   screenGroup.add(bezel);
 
-  const display = new THREE.Mesh(new THREE.PlaneGeometry(0.295, 0.185), mats.posScreen);
-  display.position.z = 0.012;
+  // Crisp brushed-brass hairline chamfer frame around touch pylon
+  const brassRim = new THREE.Mesh(new THREE.BoxGeometry(0.293, 0.378, 0.014), mats.brushedGold);
+  brassRim.position.z = -0.002;
+  screenGroup.add(brassRim);
+
+  const display = new THREE.Mesh(new THREE.PlaneGeometry(0.262, 0.345), mats.posScreen);
+  display.position.z = 0.013;
   screenGroup.add(display);
   g.add(screenGroup);
 
-  // Contactless card reader beside POS
-  const reader = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 0.12), mats.posBody);
-  reader.position.set(0.2, 0.025, 0.04);
-  reader.rotation.x = 0.25;
+  // Contactless UPI / NFC tap reader + status indicator beside pylon
+  const reader = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.045, 0.13), mats.posBody);
+  reader.position.set(0.21, 0.026, 0.04);
+  reader.rotation.x = 0.26;
+  reader.castShadow = true;
   g.add(reader);
+
+  const tapLed = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.006, 0.01), mats.led2700k);
+  tapLed.position.set(0.21, 0.052, 0.01);
+  g.add(tapLed);
+
+  return g;
+}
+
+// High-contrast elevated Concourse Pickup Token Display (#C-408 · Ready), readable 10–12m away
+export function createPickupTokenDisplay(mats: KioskMaterialPalette): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'upgraded-token-display';
+
+  // Slender brushed-brass mounting post & base flange
+  const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, 0.016, 16), mats.brushedGold);
+  flange.position.y = 0.008;
+  g.add(flange);
+
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.62, 12), mats.brushedGold);
+  stem.position.y = 0.31;
+  stem.castShadow = true;
+  g.add(stem);
+
+  // Double-sided high-contrast charcoal display housing framed in brushed brass
+  const housing = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.285, 0.044), mats.posBody);
+  housing.position.y = 0.72;
+  housing.castShadow = true;
+  g.add(housing);
+
+  const brassFrame = new THREE.Mesh(new THREE.BoxGeometry(0.774, 0.299, 0.03), mats.brushedGold);
+  brassFrame.position.y = 0.72;
+  g.add(brassFrame);
+
+  // Front concourse-facing illuminated screen (#C-408 · Ready)
+  const frontFace = new THREE.Mesh(new THREE.PlaneGeometry(0.73, 0.26), mats.tokenDisplayFace);
+  frontFace.position.set(0, 0.72, 0.024);
+  g.add(frontFace);
+
+  // Rear staff-facing mirrored screen so baristas see active token queue too
+  const rearFace = new THREE.Mesh(new THREE.PlaneGeometry(0.73, 0.26), mats.tokenDisplayFace);
+  rearFace.position.set(0, 0.72, -0.024);
+  rearFace.rotation.y = Math.PI;
+  g.add(rearFace);
 
   return g;
 }
@@ -409,47 +463,76 @@ export function createOrangeBasket(mats: KioskMaterialPalette, radius = 0.22): T
   return g;
 }
 
-export function createGrabAndGoShelf(mats: KioskMaterialPalette, width = 1.35): THREE.Group {
+export function createGrabAndGoShelf(
+  mats: KioskMaterialPalette,
+  width = 1.12,
+  tiers = 3
+): THREE.Group {
   const g = new THREE.Group();
-  const depth = 0.36;
-  const height = 0.72;
+  const depth = 0.34;
+  const tierStep = 0.235;
+  const height = tiers * tierStep;
 
-  // Brushed gold slender corner stanchions
-  const postGeo = new THREE.CylinderGeometry(0.012, 0.012, height, 12);
-  for (const sx of [-width / 2 + 0.03, width / 2 - 0.03]) {
-    for (const sz of [-depth / 2 + 0.03, depth / 2 - 0.03]) {
+  // Brushed brass plinth rail anchoring the glass display to the counter
+  const basePlate = new THREE.Mesh(new THREE.BoxGeometry(width + 0.02, 0.014, depth + 0.02), mats.brushedGold);
+  basePlate.position.y = 0.007;
+  g.add(basePlate);
+
+  // Warm 2700K LED base edge-grazer illuminating bottom row of bottles
+  const baseLed = new THREE.Mesh(new THREE.BoxGeometry(width - 0.06, 0.009, 0.016), mats.led2700k);
+  baseLed.position.set(0, 0.016, -depth / 2 + 0.04);
+  g.add(baseLed);
+
+  // Anisotropic brushed brass corner stanchions + machined collar rings
+  const postGeo = new THREE.CylinderGeometry(0.013, 0.013, height + 0.02, 14);
+  const collarGeo = new THREE.CylinderGeometry(0.021, 0.021, 0.016, 14);
+  for (const sx of [-width / 2 + 0.032, width / 2 - 0.032]) {
+    for (const sz of [-depth / 2 + 0.032, depth / 2 - 0.032]) {
       const p = new THREE.Mesh(postGeo, mats.brushedGold);
-      p.position.set(sx, height / 2, sz);
+      p.position.set(sx, height / 2 + 0.01, sz);
       p.castShadow = true;
       g.add(p);
+
+      for (let t = 1; t <= tiers; t++) {
+        const collar = new THREE.Mesh(collarGeo, mats.brushedGold);
+        collar.position.set(sx, t * tierStep, sz);
+        g.add(collar);
+      }
     }
   }
 
-  // Two tempered glass shelves + top gold cap shelf
-  const shelfHeights = [0.24, 0.48, 0.72];
-  shelfHeights.forEach((sy, idx) => {
-    const shelf = new THREE.Mesh(
-      new THREE.BoxGeometry(width, 0.014, depth),
-      idx === 2 ? mats.temperedGlass : mats.temperedGlass
-    );
+  // Beveled tempered glass shelves + crisp luminous glass edges + 2700K LED edge-grazing strips
+  const cols = Math.max(4, Math.floor((width - 0.14) / 0.088));
+  for (let t = 1; t <= tiers; t++) {
+    const sy = t * tierStep;
+
+    // Main tempered glass deck
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(width, 0.014, depth), mats.grabGlass);
     shelf.position.y = sy;
     g.add(shelf);
 
-    // Subtle warm LED strip under each upper shelf
-    const led = new THREE.Mesh(new THREE.BoxGeometry(width - 0.08, 0.008, 0.014), mats.ledCove);
-    led.position.set(0, sy - 0.01, -depth / 2 + 0.04);
-    g.add(led);
+    // Crisp beveled glass edge strips catching the 2700K LED edge-graze
+    const frontEdge = new THREE.Mesh(new THREE.BoxGeometry(width, 0.016, 0.012), mats.glassEdge);
+    frontEdge.position.set(0, sy, depth / 2);
+    const backEdge = new THREE.Mesh(new THREE.BoxGeometry(width, 0.016, 0.012), mats.glassEdge);
+    backEdge.position.set(0, sy, -depth / 2);
+    g.add(frontEdge, backEdge);
 
-    // Gold front rail lip
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(width, 0.016, 0.01), mats.brushedGold);
-    lip.position.set(0, sy + 0.01, depth / 2);
-    g.add(lip);
-  });
+    // Warm 2700K LED edge-grazing strip tucked cleanly along each glass tier
+    const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(width - 0.06, 0.01, 0.016), mats.led2700k);
+    ledStrip.position.set(0, sy - 0.01, -depth / 2 + 0.035);
+    g.add(ledStrip);
 
-  // Populate all 3 tiers with neat rows of cold-pressed bottles
-  const cols = Math.max(4, Math.floor((width - 0.14) / 0.095));
-  for (const sy of [0.005, 0.248, 0.488]) {
-    const bottles = createBottleDisplay(mats, cols, 2, 0.092);
+    // Subtle brushed-brass bottle guard rail on front edge
+    const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, width - 0.04, 8).rotateZ(Math.PI / 2), mats.brushedGold);
+    guard.position.set(0, sy + 0.022, depth / 2 - 0.012);
+    g.add(guard);
+  }
+
+  // Populate every tier with vivid JustPure, ZingShield & OasisMint cold-pressed bottles
+  for (let t = 0; t < tiers; t++) {
+    const sy = t === 0 ? 0.014 : t * tierStep + 0.008;
+    const bottles = createBottleDisplay(mats, cols, 2, 0.086);
     bottles.position.set(0, sy, 0);
     g.add(bottles);
   }

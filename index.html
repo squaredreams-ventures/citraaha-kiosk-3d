@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>citraaha: — 3D Architectural Kiosk Experience</title>
+  <title>citraaha: — Executive 3D Architectural Review (10 m²)</title>
   <meta
     name="description"
-    content="Interactive 3D architectural WebGL experience of the citraaha: cold-pressed orange juice airport kiosk — 360° Circular Island Pod and 3 architectural variations."
+    content="Executive 3D architectural WebGL review of the citraaha: 10 m² cold-pressed orange juice airport kiosk with live Baseline vs. Upgraded comparison, 4 layout variations, 3 lighting ambiances, and 6 interactive upgrade hotspots."
   />
   <style>
     *, *::before, *::after {
@@ -16,33 +16,19 @@
     }
 
     :root {
-      --glass-bg: rgba(252, 249, 244, 0.78);
-      --glass-bg-strong: rgba(252, 249, 244, 0.9);
-      --glass-border: rgba(188, 152, 98, 0.34);
-      --glass-shadow: 0 12px 34px rgba(31, 24, 18, 0.12);
-      --text-primary: #1f1812;
-      --text-muted: #625449;
-      --gold: #c6862e;
-      --gold-bright: #f68c1f;
-      --gold-soft: rgba(246, 140, 31, 0.14);
-      --btn-hover: rgba(31, 24, 18, 0.06);
-      --pill-active-bg: #1f1812;
-      --pill-active-fg: #faf7f2;
-    }
-
-    body.night-mode {
-      --glass-bg: rgba(20, 24, 34, 0.74);
-      --glass-bg-strong: rgba(18, 22, 32, 0.88);
-      --glass-border: rgba(214, 174, 108, 0.34);
-      --glass-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
-      --text-primary: #faf6ef;
-      --text-muted: #c2b8aa;
-      --gold: #eab05c;
-      --gold-bright: #ffad42;
-      --gold-soft: rgba(255, 173, 66, 0.18);
+      --hud-surface: rgba(15, 17, 21, 0.92);
+      --hud-surface-elevated: rgba(24, 28, 35, 0.96);
+      --hud-border: rgba(255, 255, 255, 0.13);
+      --hud-border-gold: rgba(246, 140, 31, 0.52);
+      --hud-shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+      --text-primary: #ffffff;
+      --text-secondary: #b9c0cc;
+      --text-muted: #8b94a4;
+      --citrus: #f68c1f;
+      --citrus-gold: #e0a043;
+      --citrus-soft: rgba(246, 140, 31, 0.16);
+      --emerald: #34c77b;
       --btn-hover: rgba(255, 255, 255, 0.09);
-      --pill-active-bg: #eab05c;
-      --pill-active-fg: #18130d;
     }
 
     html, body {
@@ -51,7 +37,7 @@
       overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif;
       color: var(--text-primary);
-      background: #dfe4ea;
+      background: #0f1115;
       -webkit-font-smoothing: antialiased;
       user-select: none;
     }
@@ -68,21 +54,23 @@
       cursor: grabbing;
     }
 
-    /* 3D Projected Hotspot Layer */
+    /* 3D Projected Numbered Upgrade Pins (ZERO backdrop-filter, ZERO pulsing animations) */
     #hotspot-layer {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 10;
-      transition: opacity 0.25s ease;
+      transition: opacity 0.2s ease;
     }
 
-    #hotspot-layer.pins-hidden {
+    #hotspot-layer.pins-hidden,
+    body.zen-mode #hotspot-layer {
       opacity: 0;
       pointer-events: none;
     }
 
-    #hotspot-layer.pins-hidden .hotspot-pin {
+    #hotspot-layer.pins-hidden .hotspot-pin,
+    body.zen-mode .hotspot-pin {
       pointer-events: none !important;
     }
 
@@ -90,10 +78,10 @@
       position: absolute;
       top: 0;
       left: 0;
-      margin-left: -16px;
-      margin-top: -16px;
-      width: 32px;
-      height: 32px;
+      margin-left: -15px;
+      margin-top: -15px;
+      width: 30px;
+      height: 30px;
       border: none;
       background: transparent;
       cursor: pointer;
@@ -101,60 +89,53 @@
       align-items: center;
       justify-content: center;
       will-change: transform, opacity;
-      transition: opacity 0.2s ease;
-    }
-
-    .pin-pulse {
-      position: absolute;
-      inset: -4px;
-      border-radius: 999px;
-      border: 2px solid rgba(246, 140, 31, 0.78);
-      animation: pinPulse 2.4s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+      transition: opacity 0.18s ease;
     }
 
     .pin-dot {
-      position: relative;
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       border-radius: 999px;
-      background: linear-gradient(135deg, #e7b56a 0%, #c67c22 100%);
-      color: #fffaf2;
-      font-size: 11px;
+      background: var(--hud-surface);
+      color: var(--text-primary);
+      font-size: 12px;
       font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 2px solid rgba(255, 250, 240, 0.92);
-      box-shadow: 0 4px 14px rgba(198, 124, 34, 0.55);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      border: 2px solid var(--citrus-gold);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+      transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
     }
 
-    .hotspot-pin:hover .pin-dot,
+    .hotspot-pin:hover .pin-dot {
+      transform: scale(1.12);
+      border-color: var(--citrus);
+    }
+
     .hotspot-pin.selected .pin-dot {
-      transform: scale(1.18);
-      background: linear-gradient(135deg, #ffbe5c 0%, #f68c1f 100%);
-      box-shadow: 0 0 0 4px rgba(246, 140, 31, 0.28), 0 6px 18px rgba(198, 124, 34, 0.65);
+      transform: scale(1.16);
+      background: var(--citrus);
+      color: #0f1115;
+      border-color: #ffffff;
     }
 
     .pin-label {
       position: absolute;
-      left: 36px;
+      left: 34px;
       white-space: nowrap;
       padding: 5px 10px;
-      border-radius: 999px;
-      background: var(--glass-bg-strong);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      background: var(--hud-surface);
+      border: 1px solid var(--hud-border);
       color: var(--text-primary);
       font-size: 12px;
       font-weight: 600;
-      letter-spacing: 0.01em;
-      box-shadow: var(--glass-shadow);
+      box-shadow: var(--hud-shadow);
       opacity: 0;
-      transform: translateX(-6px);
+      transform: translateX(-4px);
       pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
+      transition: opacity 0.16s ease, transform 0.16s ease;
     }
 
     .hotspot-pin:hover .pin-label,
@@ -163,52 +144,35 @@
       transform: translateX(0);
     }
 
-    @keyframes pinPulse {
-      0% {
-        transform: scale(0.85);
-        opacity: 0.85;
-      }
-      75% {
-        transform: scale(1.75);
-        opacity: 0;
-      }
-      100% {
-        transform: scale(1.75);
-        opacity: 0;
-      }
+    /* Compact Top-Left Architectural Header Badge (Zero Center Viewport Occlusion) */
+    .hud-top-left {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 20;
+      background: var(--hud-surface);
+      border: 1px solid var(--hud-border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: var(--hud-shadow);
+      max-width: min(360px, calc(100vw - 28px));
+      transition: opacity 0.22s ease, transform 0.22s ease;
     }
 
-    /* Top HUD Bar */
-    .hud-top {
-      position: fixed;
-      top: 16px;
-      left: 16px;
-      right: 16px;
-      z-index: 20;
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
+    body.zen-mode .hud-top-left {
+      opacity: 0;
+      transform: translateY(-10px);
       pointer-events: none;
     }
 
-    .glass-panel {
-      pointer-events: auto;
-      background: var(--glass-bg);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--glass-border);
-      box-shadow: var(--glass-shadow);
-      transition: background 0.35s ease, border-color 0.35s ease, color 0.35s ease;
-    }
-
-    .brand-badge {
-      padding: 11px 16px;
-      border-radius: 16px;
-      max-width: 340px;
-    }
-
     .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-left {
       display: flex;
       align-items: baseline;
       gap: 8px;
@@ -217,163 +181,262 @@
     .brand-wordmark {
       font-size: 15px;
       font-weight: 700;
-      letter-spacing: 0.16em;
-      color: var(--gold);
+      letter-spacing: 0.08em;
+      color: var(--citrus);
     }
 
     .brand-tag {
       font-size: 11px;
       font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.07em;
       color: var(--text-muted);
     }
 
+    .mode-pill {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: var(--citrus-soft);
+      color: var(--citrus);
+      border: 1px solid var(--hud-border-gold);
+    }
+
+    .mode-pill.is-baseline {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+      border-color: var(--hud-border);
+    }
+
     .brand-title {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 600;
-      margin-top: 3px;
       color: var(--text-primary);
+      margin-top: 4px;
     }
 
     .brand-spec {
       font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 1px;
+      color: var(--text-secondary);
+      margin-top: 2px;
     }
 
-    .top-right-controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      justify-content: flex-end;
+    /* Compact Executive Critique Card (Bottom-Right above dock, zero center occlusion) */
+    .critique-card {
+      position: fixed;
+      right: 14px;
+      bottom: 84px;
+      z-index: 25;
+      width: 356px;
+      max-width: calc(100vw - 28px);
+      background: var(--hud-surface);
+      border: 1px solid var(--hud-border);
+      border-radius: 14px;
+      padding: 15px 16px;
+      box-shadow: var(--hud-shadow);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(10px);
       pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
     }
 
-    .variation-bar {
+    .critique-card.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    body.zen-mode .critique-card {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
+    .critique-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--hud-border);
+    }
+
+    .critique-index {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      color: var(--citrus);
+    }
+
+    .critique-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+
+    .critique-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .critique-close {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid var(--hud-border);
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 4px;
-      padding: 4px;
-      border-radius: 999px;
-      max-width: calc(100vw - 32px);
-      overflow-x: auto;
-      scrollbar-width: none;
+      justify-content: center;
+      flex-shrink: 0;
     }
 
-    .variation-bar::-webkit-scrollbar {
-      display: none;
-    }
-
-    .seg-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 7px 12px;
-      border-radius: 999px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.2s ease;
-    }
-
-    .seg-btn:hover {
+    .critique-close:hover {
       background: var(--btn-hover);
       color: var(--text-primary);
     }
 
-    .seg-btn.active {
-      background: var(--pill-active-bg);
-      color: var(--pill-active-fg);
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+    .critique-sections {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 11px;
     }
 
-    .lighting-btn {
-      display: inline-flex;
+    .critique-block {
+      background: var(--hud-surface-elevated);
+      border: 1px solid var(--hud-border);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+
+    .critique-block-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .critique-block.is-upgrade .critique-block-label {
+      color: var(--citrus);
+    }
+
+    .critique-block.is-impact .critique-block-label {
+      color: var(--emerald);
+    }
+
+    .critique-block p {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-primary);
+    }
+
+    .critique-footer {
+      display: flex;
       align-items: center;
-      gap: 7px;
-      padding: 9px 14px;
-      border-radius: 999px;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--hud-border);
+    }
+
+    .critique-nav-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .hud-mini-btn {
+      border: 1px solid var(--hud-border);
+      background: transparent;
+      color: var(--text-primary);
       font-size: 12px;
       font-weight: 600;
-      color: var(--text-primary);
+      padding: 5px 10px;
+      border-radius: 7px;
       cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
 
-    .lighting-btn:hover {
-      border-color: var(--gold);
+    .hud-mini-btn:hover {
+      background: var(--btn-hover);
+      border-color: var(--citrus-gold);
     }
 
-    .lighting-btn svg {
-      width: 15px;
-      height: 15px;
-      color: var(--gold-bright);
-      flex-shrink: 0;
+    .hud-mini-btn.accent {
+      background: var(--citrus-soft);
+      border-color: var(--hud-border-gold);
+      color: var(--citrus);
     }
 
-    /* Bottom Camera Preset Dock */
-    .hud-bottom {
+    /* Unified Collapsible Bottom Control Dock */
+    .hud-bottom-dock {
       position: fixed;
-      bottom: 18px;
+      bottom: 14px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 20;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
       max-width: calc(100vw - 24px);
-      pointer-events: none;
-    }
-
-    .orbit-hint {
-      font-size: 12px;
-      color: var(--text-muted);
-      background: var(--glass-bg);
-      backdrop-filter: blur(12px);
-      padding: 4px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--glass-border);
-      transition: opacity 0.4s ease, transform 0.4s ease;
-    }
-
-    .orbit-hint.hidden-hint {
-      opacity: 0;
-      transform: translateY(6px);
-      pointer-events: none;
-    }
-
-    .camera-dock {
+      background: var(--hud-surface);
+      border: 1px solid var(--hud-border);
+      border-radius: 14px;
+      padding: 6px 8px;
+      box-shadow: var(--hud-shadow);
       display: flex;
       align-items: center;
-      gap: 4px;
-      padding: 5px;
-      border-radius: 999px;
+      gap: 6px;
       overflow-x: auto;
-      max-width: 100%;
       scrollbar-width: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
     }
 
-    .camera-dock::-webkit-scrollbar {
+    .hud-bottom-dock::-webkit-scrollbar {
       display: none;
+    }
+
+    body.zen-mode .hud-bottom-dock {
+      opacity: 0;
+      transform: translate(-50%, 16px);
+      pointer-events: none;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 22px;
+      background: var(--hud-border);
+      margin: 0 2px;
+      flex-shrink: 0;
     }
 
     .dock-btn {
       border: none;
       background: transparent;
-      color: var(--text-muted);
+      color: var(--text-secondary);
       font-size: 12px;
       font-weight: 600;
-      padding: 8px 14px;
-      border-radius: 999px;
+      padding: 7px 10px;
+      border-radius: 8px;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
       white-space: nowrap;
-      transition: all 0.2s ease;
+      transition: background 0.15s ease, color 0.15s ease;
     }
 
     .dock-btn:hover {
@@ -382,329 +445,175 @@
     }
 
     .dock-btn.active {
-      background: var(--pill-active-bg);
-      color: var(--pill-active-fg);
+      background: var(--citrus);
+      color: #0f1115;
     }
 
-    .dock-divider {
-      width: 1px;
-      height: 18px;
-      background: var(--glass-border);
-      margin: 0 3px;
-      flex-shrink: 0;
+    .dock-btn.subtle-active.active {
+      background: rgba(246, 140, 31, 0.2);
+      color: var(--citrus);
+      box-shadow: inset 0 0 0 1px var(--hud-border-gold);
     }
 
-    .icon-toggle {
-      padding: 8px 11px;
-    }
-
-    .icon-toggle svg {
-      width: 14px;
-      height: 14px;
-    }
-
-    /* Glassmorphic Hotspot Spec Card */
-    .spec-card {
+    /* Zen Mode Restore Pill (Only visible when Hide Controls is active) */
+    .zen-restore-btn {
       position: fixed;
-      right: 18px;
-      bottom: 84px;
-      z-index: 25;
-      width: 344px;
-      max-width: calc(100vw - 32px);
-      padding: 18px 20px;
-      border-radius: 20px;
-      background: var(--glass-bg-strong);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border: 1px solid var(--glass-border);
-      box-shadow: var(--glass-shadow);
+      right: 14px;
+      bottom: 14px;
+      z-index: 30;
+      background: var(--hud-surface);
+      border: 1px solid var(--hud-border-gold);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: var(--hud-shadow);
       opacity: 0;
       visibility: hidden;
-      transform: translateY(14px) scale(0.98);
       pointer-events: none;
-      transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
     }
 
-    .spec-card.open {
+    body.zen-mode .zen-restore-btn {
       opacity: 1;
       visibility: visible;
-      transform: translateY(0) scale(1);
       pointer-events: auto;
     }
 
-    .spec-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
+    .zen-restore-btn:hover {
+      background: var(--citrus);
+      color: #0f1115;
     }
 
-    .spec-badge {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      color: var(--gold);
-    }
-
-    .spec-title {
-      font-size: 17px;
-      font-weight: 700;
-      margin-top: 3px;
-      color: var(--text-primary);
-      line-height: 1.25;
-    }
-
-    .spec-subtitle {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .spec-close {
-      width: 28px;
-      height: 28px;
-      border-radius: 999px;
-      border: 1px solid var(--glass-border);
-      background: transparent;
-      color: var(--text-muted);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      transition: all 0.2s ease;
-    }
-
-    .spec-close:hover {
-      background: var(--btn-hover);
-      color: var(--text-primary);
-    }
-
-    .spec-dims {
-      margin-top: 12px;
-      padding: 7px 10px;
-      border-radius: 10px;
-      background: var(--gold-soft);
-      color: var(--gold);
-      font-size: 12px;
-      font-weight: 600;
-    }
-
-    .spec-desc {
-      margin-top: 11px;
-      font-size: 13px;
-      line-height: 1.5;
-      color: var(--text-primary);
-      opacity: 0.92;
-    }
-
-    .spec-materials {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 12px;
-    }
-
-    .mat-chip {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 4px 9px;
-      border-radius: 999px;
-      border: 1px solid var(--glass-border);
-      color: var(--text-muted);
-    }
-
-    .spec-metrics {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 13px;
-    }
-
-    .metric-box {
-      padding: 8px 10px;
-      border-radius: 12px;
-      border: 1px solid var(--glass-border);
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .metric-label {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    .metric-value {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .spec-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 14px;
-      padding-top: 11px;
-      border-top: 1px solid var(--glass-border);
-    }
-
-    .spec-nav-btn {
-      border: 1px solid var(--glass-border);
-      background: transparent;
-      color: var(--text-primary);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 5px 11px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .spec-nav-btn:hover {
-      background: var(--btn-hover);
-      border-color: var(--gold);
-    }
-
-    @media (max-width: 820px) {
-      .hud-top {
-        flex-direction: column;
-        align-items: stretch;
+    @media (max-width: 768px) {
+      .hud-top-left {
         top: 10px;
         left: 10px;
+        padding: 8px 11px;
+      }
+      .critique-card {
+        left: 10px;
         right: 10px;
-        gap: 8px;
-      }
-      .brand-badge {
-        max-width: none;
-        padding: 9px 13px;
-      }
-      .top-right-controls {
-        justify-content: space-between;
-      }
-      .spec-card {
-        left: 12px;
-        right: 12px;
-        bottom: 76px;
+        bottom: 72px;
         width: auto;
         max-width: none;
+      }
+      .hud-bottom-dock {
+        bottom: 10px;
+        max-width: calc(100vw - 20px);
       }
     }
   </style>
 </head>
 <body>
-  <div id="canvas-container" aria-label="Interactive 3D citraaha: Kiosk WebGL Scene"></div>
+  <div id="canvas-container" aria-label="Interactive Executive 3D citraaha: Kiosk Review"></div>
   <div id="hotspot-layer"></div>
 
-  <!-- Minimal Architectural Top HUD -->
-  <header class="hud-top">
-    <div class="glass-panel brand-badge">
-      <div class="brand-row">
+  <!-- Compact Top-Left Header Badge -->
+  <header class="hud-top-left">
+    <div class="brand-row">
+      <div class="brand-left">
         <span class="brand-wordmark">citraaha:</span>
-        <span class="brand-tag">3D Architectural Kiosk</span>
+        <span class="brand-tag">Executive 3D Review</span>
       </div>
-      <h1 id="variation-title" class="brand-title">360° Circular Island Pod (10 m²)</h1>
-      <p id="variation-spec" class="brand-spec">10.0 m² Exact · Ø 3.57m Platform · Ø 2.04m Staff Core</p>
+      <span id="mode-pill" class="mode-pill">UPGRADED</span>
     </div>
-
-    <div class="top-right-controls">
-      <nav class="glass-panel variation-bar" aria-label="Kiosk Architectural Layout Variations">
-        <button type="button" class="seg-btn active" data-variation="circular" id="var-circular">
-          01 · Circular Pod
-        </button>
-        <button type="button" class="seg-btn" data-variation="linear" id="var-linear">
-          02 · Linear Concourse
-        </button>
-        <button type="button" class="seg-btn" data-variation="wave" id="var-wave">
-          03 · Sculptural Wave
-        </button>
-        <button type="button" class="seg-btn" data-variation="corner" id="var-corner">
-          04 · Compact L-Corner
-        </button>
-      </nav>
-
-      <div class="glass-panel variation-bar" role="group" aria-label="Terminal Lighting Ambiance" title="Switch Lighting Ambiance (L)">
-        <button type="button" class="seg-btn active" data-lighting="daylight" id="light-daylight">
-          Daylight
-        </button>
-        <button type="button" class="seg-btn" data-lighting="golden" id="light-golden">
-          Golden Hour
-        </button>
-        <button type="button" class="seg-btn" data-lighting="evening" id="light-evening">
-          Evening
-        </button>
-      </div>
-    </div>
+    <h1 id="variation-title" class="brand-title">360° Circular Island Pod (10 m²)</h1>
+    <p id="variation-spec" class="brand-spec">10.0 m² Exact · Ø 3.57m Platform · Ø 2.04m Staff Core</p>
   </header>
 
-  <!-- Interactive Hotspot Specification Card -->
-  <aside id="spec-card" class="spec-card" aria-live="polite">
-    <div class="spec-header">
+  <!-- Compact Executive Upgrade Critique Card -->
+  <aside id="critique-card" class="critique-card" aria-live="polite">
+    <div class="critique-header">
       <div>
-        <div id="spec-badge" class="spec-badge">360° Circular Island Pod</div>
-        <h2 id="spec-title" class="spec-title">Live Juicing Core</h2>
-        <div id="spec-subtitle" class="spec-subtitle">Central Stainless Prep Island</div>
+        <div id="critique-index" class="critique-index">UPGRADE 01 / 06</div>
+        <h2 id="critique-title" class="critique-title">Architectural Skylight &amp; Showcase Lighting</h2>
+        <div id="critique-subtitle" class="critique-subtitle">Recessed Coffers + 3000K Juicing Core Spots</div>
       </div>
-      <button type="button" id="spec-close" class="spec-close" aria-label="Close specifications">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <button type="button" id="critique-close" class="critique-close" aria-label="Close upgrade critique (Esc)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
           <path d="M18 6L6 18M6 6l12 12"></path>
         </svg>
       </button>
     </div>
-    <div id="spec-dims" class="spec-dims"></div>
-    <p id="spec-desc" class="spec-desc"></p>
-    <div id="spec-materials" class="spec-materials"></div>
-    <div id="spec-metrics" class="spec-metrics"></div>
-    <div class="spec-footer">
-      <button type="button" id="spec-prev" class="spec-nav-btn">← Prev Zone</button>
-      <button type="button" id="spec-next" class="spec-nav-btn">Next Zone →</button>
+
+    <div class="critique-sections">
+      <div class="critique-block">
+        <div class="critique-block-label">Current Visual Gap</div>
+        <p id="critique-gap"></p>
+      </div>
+      <div class="critique-block is-upgrade">
+        <div class="critique-block-label">Proposed 3D Upgrade</div>
+        <p id="critique-upgrade"></p>
+      </div>
+      <div class="critique-block is-impact">
+        <div class="critique-block-label">Management Impact</div>
+        <p id="critique-impact"></p>
+      </div>
+    </div>
+
+    <div class="critique-footer">
+      <div class="critique-nav-group">
+        <button type="button" id="critique-prev" class="hud-mini-btn">← Prev</button>
+        <button type="button" id="critique-next" class="hud-mini-btn">Next →</button>
+      </div>
+      <button type="button" id="critique-compare" class="hud-mini-btn accent">Preview Baseline (B)</button>
     </div>
   </aside>
 
-  <!-- Bottom Camera Preset Dock -->
-  <div class="hud-bottom">
-    <div id="orbit-hint" class="orbit-hint">
-      Drag to orbit 360° · Scroll to zoom · Click gold pins for specs
+  <!-- Unified Bottom Executive Control Dock -->
+  <nav class="hud-bottom-dock" aria-label="Executive 3D Presentation Controls">
+    <!-- 4 Architectural Layout Variations (Keys 1-4) -->
+    <div class="dock-group" role="group" aria-label="Kiosk Layouts">
+      <button type="button" class="dock-btn active" data-variation="circular" id="var-circular" title="Circular Pod (1)">01 Circular</button>
+      <button type="button" class="dock-btn" data-variation="linear" id="var-linear" title="Linear Concourse (2)">02 Linear</button>
+      <button type="button" class="dock-btn" data-variation="wave" id="var-wave" title="Sculptural Wave (3)">03 Wave</button>
+      <button type="button" class="dock-btn" data-variation="corner" id="var-corner" title="Compact L-Corner (4)">04 L-Corner</button>
     </div>
-    <div class="glass-panel camera-dock" role="toolbar" aria-label="Camera Presets">
-      <button type="button" class="dock-btn active" data-preset="overview" id="cam-overview">
-        Overview
-      </button>
-      <button type="button" class="dock-btn" data-preset="customer" id="cam-customer">
-        Customer View
-      </button>
-      <button type="button" class="dock-btn" data-preset="barista" id="cam-barista">
-        Prep Core
-      </button>
-      <span class="dock-divider" aria-hidden="true"></span>
-      <button
-        type="button"
-        id="btn-hotspots"
-        class="dock-btn icon-toggle active"
-        title="Toggle Interactive Spec Pins"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="3"></circle>
-          <circle cx="12" cy="12" r="8" stroke-dasharray="3 3"></circle>
-        </svg>
-        <span>Pins</span>
-      </button>
-      <button
-        type="button"
-        id="btn-orbit"
-        class="dock-btn icon-toggle"
-        title="Toggle 360° Auto-Orbit Turntable"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
-          <polyline points="21 3 21 9 15 9"></polyline>
-        </svg>
-        <span>360°</span>
-      </button>
+
+    <span class="dock-sep" aria-hidden="true"></span>
+
+    <!-- Live Baseline vs Upgraded Toggle (Key B) -->
+    <div class="dock-group" role="group" aria-label="Baseline vs Upgraded Render">
+      <button type="button" class="dock-btn" data-quality="baseline" id="qual-baseline" title="Prior Baseline Render (B)">Baseline</button>
+      <button type="button" class="dock-btn active" data-quality="upgraded" id="qual-upgraded" title="Upgraded Executive Render (B)">Upgraded</button>
     </div>
-  </div>
+
+    <span class="dock-sep" aria-hidden="true"></span>
+
+    <!-- 3 Lighting Ambiances (Key L) -->
+    <div class="dock-group" role="group" aria-label="Lighting Ambiance">
+      <button type="button" class="dock-btn active" data-lighting="daylight" id="light-daylight" title="Daylight (L)">Daylight</button>
+      <button type="button" class="dock-btn" data-lighting="golden" id="light-golden" title="Golden Hour (L)">Golden</button>
+      <button type="button" class="dock-btn" data-lighting="evening" id="light-evening" title="Evening (L)">Evening</button>
+    </div>
+
+    <span class="dock-sep" aria-hidden="true"></span>
+
+    <!-- Camera Presets including Concourse Sightline -->
+    <div class="dock-group" role="group" aria-label="Camera Presets">
+      <button type="button" class="dock-btn subtle-active active" data-preset="overview" id="cam-overview" title="Overview (O)">Overview</button>
+      <button type="button" class="dock-btn subtle-active" data-preset="sightline" id="cam-sightline" title="Concourse Sightline (S)">Sightline</button>
+      <button type="button" class="dock-btn subtle-active" data-preset="customer" id="cam-customer" title="Customer View (C)">Customer</button>
+      <button type="button" class="dock-btn subtle-active" data-preset="barista" id="cam-barista" title="Prep Core (P)">Prep Core</button>
+    </div>
+
+    <span class="dock-sep" aria-hidden="true"></span>
+
+    <!-- Utility Toggles: Pins, 360° Auto-Orbit & Hide Controls (Zen Mode) -->
+    <div class="dock-group" role="group" aria-label="Viewport Utilities">
+      <button type="button" id="btn-hotspots" class="dock-btn subtle-active active" title="Toggle 6 Upgrade Pins">Pins</button>
+      <button type="button" id="btn-orbit" class="dock-btn subtle-active" title="Toggle 360° Auto-Orbit">360°</button>
+      <button type="button" id="btn-zen-hide" class="dock-btn" title="Hide Controls / Zen Mode (H)">Hide Controls</button>
+    </div>
+  </nav>
+
+  <!-- Zen Mode Restore Pill -->
+  <button type="button" id="btn-zen-show" class="zen-restore-btn" title="Show Controls (H / Esc)">
+    Show Controls
+  </button>
 
   <script type="module" src="/src/main.ts"></script>
 </body>
