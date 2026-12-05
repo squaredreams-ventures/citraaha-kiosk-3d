@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>citraaha: — 3D Architectural Kiosk Experience</title>
+  <meta
+    name="description"
+    content="Interactive 3D architectural WebGL experience of the citraaha: cold-pressed orange juice airport kiosk — 360° Circular Island Pod and 3 architectural variations."
+  />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --glass-bg: rgba(252, 249, 244, 0.78);
+      --glass-bg-strong: rgba(252, 249, 244, 0.9);
+      --glass-border: rgba(188, 152, 98, 0.34);
+      --glass-shadow: 0 12px 34px rgba(31, 24, 18, 0.12);
+      --text-primary: #1f1812;
+      --text-muted: #625449;
+      --gold: #c6862e;
+      --gold-bright: #f68c1f;
+      --gold-soft: rgba(246, 140, 31, 0.14);
+      --btn-hover: rgba(31, 24, 18, 0.06);
+      --pill-active-bg: #1f1812;
+      --pill-active-fg: #faf7f2;
+    }
+
+    body.night-mode {
+      --glass-bg: rgba(20, 24, 34, 0.74);
+      --glass-bg-strong: rgba(18, 22, 32, 0.88);
+      --glass-border: rgba(214, 174, 108, 0.34);
+      --glass-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+      --text-primary: #faf6ef;
+      --text-muted: #c2b8aa;
+      --gold: #eab05c;
+      --gold-bright: #ffad42;
+      --gold-soft: rgba(255, 173, 66, 0.18);
+      --btn-hover: rgba(255, 255, 255, 0.09);
+      --pill-active-bg: #eab05c;
+      --pill-active-fg: #18130d;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif;
+      color: var(--text-primary);
+      background: #dfe4ea;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    /* 3D Projected Hotspot Layer */
+    #hotspot-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.25s ease;
+    }
+
+    #hotspot-layer.pins-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #hotspot-layer.pins-hidden .hotspot-pin {
+      pointer-events: none !important;
+    }
+
+    .hotspot-pin {
+      position: absolute;
+      top: 0;
+      left: 0;
+      margin-left: -16px;
+      margin-top: -16px;
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform, opacity;
+      transition: opacity 0.2s ease;
+    }
+
+    .pin-pulse {
+      position: absolute;
+      inset: -4px;
+      border-radius: 999px;
+      border: 2px solid rgba(246, 140, 31, 0.78);
+      animation: pinPulse 2.4s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+    }
+
+    .pin-dot {
+      position: relative;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #e7b56a 0%, #c67c22 100%);
+      color: #fffaf2;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid rgba(255, 250, 240, 0.92);
+      box-shadow: 0 4px 14px rgba(198, 124, 34, 0.55);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .hotspot-pin:hover .pin-dot,
+    .hotspot-pin.selected .pin-dot {
+      transform: scale(1.18);
+      background: linear-gradient(135deg, #ffbe5c 0%, #f68c1f 100%);
+      box-shadow: 0 0 0 4px rgba(246, 140, 31, 0.28), 0 6px 18px rgba(198, 124, 34, 0.65);
+    }
+
+    .pin-label {
+      position: absolute;
+      left: 36px;
+      white-space: nowrap;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      box-shadow: var(--glass-shadow);
+      opacity: 0;
+      transform: translateX(-6px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .hotspot-pin:hover .pin-label,
+    .hotspot-pin.selected .pin-label {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    @keyframes pinPulse {
+      0% {
+        transform: scale(0.85);
+        opacity: 0.85;
+      }
+      75% {
+        transform: scale(1.75);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1.75);
+        opacity: 0;
+      }
+    }
+
+    /* Top HUD Bar */
+    .hud-top {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .glass-panel {
+      pointer-events: auto;
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      transition: background 0.35s ease, border-color 0.35s ease, color 0.35s ease;
+    }
+
+    .brand-badge {
+      padding: 11px 16px;
+      border-radius: 16px;
+      max-width: 340px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .brand-wordmark {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--gold);
+    }
+
+    .brand-tag {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 3px;
+      color: var(--text-primary);
+    }
+
+    .brand-spec {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .top-right-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      pointer-events: none;
+    }
+
+    .variation-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      max-width: calc(100vw - 32px);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .variation-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .seg-btn:hover {
+      background: var(--btn-hover);
+      color: var(--text-primary);
+    }
+
+    .seg-btn.active {
+      background: var(--pill-active-bg);
+      color: var(--pill-active-fg);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+    }
+
+    .lighting-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .lighting-btn:hover {
+      border-color: var(--gold);
+    }
+
+    .lighting-btn svg {
+      width: 15px;
+      height: 15px;
+      color: var(--gold-bright);
+      flex-shrink: 0;
+    }
+
+    /* Bottom Camera Preset Dock */
+    .hud-bottom {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      max-width: calc(100vw - 24px);
+      pointer-events: none;
+    }
+
+    .orbit-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .orbit-hint.hidden-hint {
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+    }
+
+    .camera-dock {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      border-radius: 999px;
+      overflow-x: auto;
+      max-width: 100%;
+      scrollbar-width: none;
+    }
+
+    .camera-dock::-webkit-scrollbar {
+      display: none;
+    }
+
+    .dock-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .dock-btn:hover {
+      background: var(--btn-hover);
+      color: var(--text-primary);
+    }
+
+    .dock-btn.active {
+      background: var(--pill-active-bg);
+      color: var(--pill-active-fg);
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 18px;
+      background: var(--glass-border);
+      margin: 0 3px;
+      flex-shrink: 0;
+    }
+
+    .icon-toggle {
+      padding: 8px 11px;
+    }
+
+    .icon-toggle svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    /* Glassmorphic Hotspot Spec Card */
+    .spec-card {
+      position: fixed;
+      right: 18px;
+      bottom: 84px;
+      z-index: 25;
+      width: 344px;
+      max-width: calc(100vw - 32px);
+      padding: 18px 20px;
+      border-radius: 20px;
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(14px) scale(0.98);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+    }
+
+    .spec-card.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .spec-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .spec-badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .spec-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin-top: 3px;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .spec-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .spec-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .spec-close:hover {
+      background: var(--btn-hover);
+      color: var(--text-primary);
+    }
+
+    .spec-dims {
+      margin-top: 12px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--gold-soft);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .spec-desc {
+      margin-top: 11px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      opacity: 0.92;
+    }
+
+    .spec-materials {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .mat-chip {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      color: var(--text-muted);
+    }
+
+    .spec-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 13px;
+    }
+
+    .metric-box {
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .metric-value {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .spec-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 14px;
+      padding-top: 11px;
+      border-top: 1px solid var(--glass-border);
+    }
+
+    .spec-nav-btn {
+      border: 1px solid var(--glass-border);
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .spec-nav-btn:hover {
+      background: var(--btn-hover);
+      border-color: var(--gold);
+    }
+
+    @media (max-width: 820px) {
+      .hud-top {
+        flex-direction: column;
+        align-items: stretch;
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        gap: 8px;
+      }
+      .brand-badge {
+        max-width: none;
+        padding: 9px 13px;
+      }
+      .top-right-controls {
+        justify-content: space-between;
+      }
+      .spec-card {
+        left: 12px;
+        right: 12px;
+        bottom: 76px;
+        width: auto;
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container" aria-label="Interactive 3D citraaha: Kiosk WebGL Scene"></div>
+  <div id="hotspot-layer"></div>
+
+  <!-- Minimal Architectural Top HUD -->
+  <header class="hud-top">
+    <div class="glass-panel brand-badge">
+      <div class="brand-row">
+        <span class="brand-wordmark">citraaha:</span>
+        <span class="brand-tag">3D Architectural Kiosk</span>
+      </div>
+      <h1 id="variation-title" class="brand-title">360° Circular Island Pod</h1>
+      <p id="variation-spec" class="brand-spec">Ø 6.4m Platform · Ø 4.4m Counter · 32.2 m²</p>
+    </div>
+
+    <div class="top-right-controls">
+      <nav class="glass-panel variation-bar" aria-label="Kiosk Architectural Layout Variations">
+        <button type="button" class="seg-btn active" data-variation="circular" id="var-circular">
+          01 · Circular Pod
+        </button>
+        <button type="button" class="seg-btn" data-variation="linear" id="var-linear">
+          02 · Linear Concourse
+        </button>
+        <button type="button" class="seg-btn" data-variation="wave" id="var-wave">
+          03 · Sculptural Wave
+        </button>
+        <button type="button" class="seg-btn" data-variation="corner" id="var-corner">
+          04 · Compact L-Corner
+        </button>
+      </nav>
+
+      <button
+        type="button"
+        id="btn-lighting"
+        class="glass-panel lighting-btn"
+        title="Toggle Daylight / Evening Terminal Lighting (L)"
+      >
+        <svg id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+        </svg>
+        <svg id="icon-moon" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <span id="lighting-label">Daylight</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Interactive Hotspot Specification Card -->
+  <aside id="spec-card" class="spec-card" aria-live="polite">
+    <div class="spec-header">
+      <div>
+        <div id="spec-badge" class="spec-badge">360° Circular Island Pod</div>
+        <h2 id="spec-title" class="spec-title">Live Juicing Core</h2>
+        <div id="spec-subtitle" class="spec-subtitle">Central Stainless Prep Island</div>
+      </div>
+      <button type="button" id="spec-close" class="spec-close" aria-label="Close specifications">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M18 6L6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+    <div id="spec-dims" class="spec-dims"></div>
+    <p id="spec-desc" class="spec-desc"></p>
+    <div id="spec-materials" class="spec-materials"></div>
+    <div id="spec-metrics" class="spec-metrics"></div>
+    <div class="spec-footer">
+      <button type="button" id="spec-prev" class="spec-nav-btn">← Prev Zone</button>
+      <button type="button" id="spec-next" class="spec-nav-btn">Next Zone →</button>
+    </div>
+  </aside>
+
+  <!-- Bottom Camera Preset Dock -->
+  <div class="hud-bottom">
+    <div id="orbit-hint" class="orbit-hint">
+      Drag to orbit 360° · Scroll to zoom · Click gold pins for specs
+    </div>
+    <div class="glass-panel camera-dock" role="toolbar" aria-label="Camera Presets">
+      <button type="button" class="dock-btn active" data-preset="overview" id="cam-overview">
+        Overview
+      </button>
+      <button type="button" class="dock-btn" data-preset="customer" id="cam-customer">
+        Customer View
+      </button>
+      <button type="button" class="dock-btn" data-preset="barista" id="cam-barista">
+        Prep Core
+      </button>
+      <span class="dock-divider" aria-hidden="true"></span>
+      <button
+        type="button"
+        id="btn-hotspots"
+        class="dock-btn icon-toggle active"
+        title="Toggle Interactive Spec Pins"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <circle cx="12" cy="12" r="8" stroke-dasharray="3 3"></circle>
+        </svg>
+        <span>Pins</span>
+      </button>
+      <button
+        type="button"
+        id="btn-orbit"
+        class="dock-btn icon-toggle"
+        title="Toggle 360° Auto-Orbit Turntable"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+          <polyline points="21 3 21 9 15 9"></polyline>
+        </svg>
+        <span>360°</span>
+      </button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
