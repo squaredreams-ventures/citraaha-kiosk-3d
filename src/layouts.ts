@@ -2,15 +2,12 @@ import * as THREE from 'three';
 import { KioskMaterialPalette } from './materials';
 import {
   createBaristaFigure,
-  createBottleDisplay,
   createCitrusRingLight,
   createEspressoUnit,
-  createGrabAndGoShelf,
   createJuteIconLogo,
   createMenuStand,
   createOrangeBasket,
   createOrangeJuicer,
-  createPickupTokenDisplay,
   createPosTerminal,
   createPrepSink,
 } from './equipment';
@@ -337,37 +334,37 @@ function buildExecutiveHotspots(cfg: {
       impact: 'Demonstrates flagship airport-retail build quality to regional leasing committees, validating premium F&B concession positioning.',
     },
     {
-      id: 'grab-and-go-glass',
+      id: 'jute-glass-shell',
       index: 3,
-      title: 'Illuminated 2700K Grab & Go Glass Display',
-      subtitle: 'Beveled Tempered Tiers + Brass Stanchions',
+      title: 'Clear Tempered Glass & Edge-Lit Jute Icon',
+      subtitle: 'Symmetrical Double-Sided Brand Sculpture',
       worldPos: cfg.grabPin,
       camera: cfg.grabCam,
-      gap: 'Faint low-opacity display glass (0.16) visually flattened the chilled cold-pressed bottle assortment against the white counter.',
-      upgrade: 'Crisp beveled tempered glass tiers framed with anisotropic brass stanchions and 2700K warm LED edge-grazing strips illuminating JustPure, ZingShield & OasisMint.',
-      impact: 'Boosts impulse Grab & Go conversion for tight-connection passengers without expanding beyond the 10.0 m² footprint.',
+      gap: 'Overly reflective glass panels created a hazy white veil over the live juicers and obscured the natural woven jute emblem.',
+      upgrade: 'Crystal-clear low-reflectivity tempered glass (ior 1.45, low haze) framing the symmetrical double-sided natural woven Jute citraaha: icon with warm internal edge lighting.',
+      impact: 'Delivers unobstructed sightlines into the live pressing core while showcasing bespoke tactile brand craftsmanship from both inside and outside.',
     },
     {
       id: 'concourse-realism',
       index: 4,
       title: 'Airport Concourse Realism & Departure Sightlines',
-      subtitle: 'Roof Trusses, Wayfinding, Seating & Queue Lanes',
+      subtitle: 'Roof Trusses, Wayfinding, Seating & Planters',
       worldPos: cfg.concoursePin,
       camera: cfg.concourseCam,
-      gap: 'Bare grey columns and an empty terminal shell lacked realistic airport scale, passenger flow cues, and gate-line architectural context.',
-      upgrade: 'Added exposed roof trusses, hanging "Gates A1–A12 · International Departures" signage, curved lounge seating, planters, and Fresh Press / Grab & Go floor queue lanes.',
-      impact: 'Proves seamless concourse integration and zero queue-spill friction during peak international departure waves.',
+      gap: 'Bare grey columns and an empty terminal shell lacked realistic airport scale and gate-line architectural context.',
+      upgrade: 'Added exposed roof trusses, hanging "Gates A1–A12 · International Departures" signage, curved lounge seating, and minimalist architectural planters.',
+      impact: 'Proves seamless concourse integration and refined architectural scale within international departure terminals.',
     },
     {
-      id: 'pos-token-visibility',
+      id: 'pos-ordering',
       index: 5,
-      title: 'High-Contrast Touch POS & Pickup Token Visibility',
-      subtitle: 'Self-Order Pylon + #C-408 Ready Display (12m)',
+      title: 'Minimalist Self-Order Touch Pylon & Valencia Bar',
+      subtitle: 'Uncluttered Express Ordering Perimeter',
       worldPos: cfg.posPin,
       camera: cfg.posCam,
-      gap: 'Low-profile countertop POS offered no long-range order readiness feedback, risking congestion along the ordering perimeter.',
-      upgrade: 'Upgraded to a high-contrast portrait self-order touch pylon paired with an elevated double-sided Pickup Token Display (#C-408 · Ready) legible 10–12m down the concourse.',
-      impact: 'Separates ordering from collection, increases peak hourly throughput, and reassures time-pressed travelers of 45-second press times.',
+      gap: 'Countertop clutter from tall bottle racks and overhead token boards obstructed customer eye contact with baristas and live presses.',
+      upgrade: 'Streamlined the ordering counter to a single high-contrast self-order touch pylon, oak menu stand, and fresh Valencia orange basket.',
+      impact: 'Restores warm human-centric hospitality and clean architectural sightlines across the compact 10.0 m² footprint.',
     },
     {
       id: 'halo-fascia-contrast',
@@ -560,40 +557,26 @@ function buildCircularPod(
   barista2.rotation.y = 0.48;
   g.add(barista2);
 
-  // 6. Front Ordering Arc: Self-Order Touch Pylon, Pickup Token Display, 2700K Illuminated Grab & Go Glass Bar
+  // 6. Clean Unobstructed Front Ordering Arc: Self-Order Touch Pylon, Oak Menu Stand & Fresh Valencia Baskets
   const pos = createPosTerminal(mats);
-  pos.position.set(0.56, topY, 1.14);
-  pos.rotation.y = 0.44;
+  pos.position.set(0.48, topY, 1.18);
+  pos.rotation.y = 0.36;
   pos.scale.setScalar(0.92);
   g.add(pos);
 
-  // Elevated Concourse Pickup Token Display (#C-408 · Ready) readable 10–12m away
-  const tokenDisplay = createPickupTokenDisplay(mats);
-  tokenDisplay.position.set(-0.08, topY, 1.24);
-  tokenDisplay.rotation.y = -0.05;
-  g.add(tokenDisplay);
-  upgradedOnlyMeshes.push(tokenDisplay);
-
   const menu = createMenuStand(mats);
-  menu.position.set(-0.66, topY, 1.08);
-  menu.rotation.y = -0.5;
+  menu.position.set(-0.52, topY, 1.15);
+  menu.rotation.y = -0.38;
   menu.scale.setScalar(0.9);
   g.add(menu);
 
-  // Upgraded 2-Tier Illuminated 2700K Beveled Glass Grab & Go Bottle Bar on Front-Right Arc
-  const grabShelf = createGrabAndGoShelf(mats, 0.78, 2);
-  grabShelf.position.set(1.06, topY, 0.68);
-  grabShelf.rotation.y = 0.96;
-  g.add(grabShelf);
-
-  const bottlesLeft = createBottleDisplay(mats, 4, 2, 0.082);
-  bottlesLeft.position.set(-1.12, topY, 0.58);
-  bottlesLeft.rotation.y = -1.08;
-  g.add(bottlesLeft);
-
-  const basket1 = createOrangeBasket(mats, 0.18);
-  basket1.position.set(-0.28, topY, 1.25);
+  const basket1 = createOrangeBasket(mats, 0.2);
+  basket1.position.set(-0.04, topY, 1.28);
   g.add(basket1);
+
+  const basket2 = createOrangeBasket(mats, 0.18);
+  basket2.position.set(1.06, topY, 0.72);
+  g.add(basket2);
 
   // 7. Overhead Glowing Citrus-Slice Pendant Ring Light (Ø 2.84m)
   const halo = createCitrusRingLight(mats, {
@@ -601,7 +584,7 @@ function buildCircularPod(
     innerRadius: 0.8,
     heightY: 3.16,
     rodCount: 6,
-    lightIntensity: 4.5,
+    lightIntensity: 0.35,
   });
   g.add(halo.group);
 
@@ -611,7 +594,7 @@ function buildCircularPod(
     shortLabel: '01 · Circular Pod',
     footprintSpec: '10.0 m² Exact · Ø 3.57m Platform · Ø 2.04m Staff Core',
     summary:
-      'Precision 10.0 m² circular island pod with recessed concourse skylights, anisotropic brass & clearcoat Corian finishes, 2700K Grab & Go display, and elevated Pickup Token display.',
+      'Precision 10.0 m² circular island pod with sculpted daylight depth, unobstructed live fresh-press sightlines, anisotropic brass & Corian finishes, and double-sided edge-lit Jute icon.',
     group: g,
     ringLights: [halo.light],
     upgradedOnlyMeshes,
@@ -626,12 +609,12 @@ function buildCircularPod(
       lightingCam: { position: [1.05, 2.25, 1.75], target: [0, 1.48, -1.18] },
       materialsPin: [-1.42, 1.08, 0.55],
       materialsCam: { position: [-2.95, 1.65, 2.2], target: [-0.95, 0.82, 0.35] },
-      grabPin: [1.08, 1.56, 0.72],
-      grabCam: { position: [2.55, 1.72, 1.85], target: [1.02, 1.32, 0.65] },
+      grabPin: [0.55, 2.15, -1.62],
+      grabCam: { position: [1.35, 2.05, 1.65], target: [0, 1.82, -1.62] },
       concoursePin: [-3.8, 3.35, -5.8],
       concourseCam: { position: [4.6, 2.35, 9.2], target: [-0.8, 2.1, -3.5] },
-      posPin: [0.22, 1.82, 1.24],
-      posCam: { position: [1.35, 1.78, 3.15], target: [0.2, 1.42, 1.15] },
+      posPin: [0.5, 1.58, 1.18],
+      posCam: { position: [1.35, 1.68, 3.05], target: [0.35, 1.25, 1.15] },
       fasciaPin: [0.68, 0.9, 1.46],
       fasciaCam: { position: [0.85, 1.25, 3.55], target: [0, 0.85, 1.35] },
     }),
@@ -737,14 +720,9 @@ function buildLinearConcourse(
   linearJuteEmblem.position.set(0, platformH + 1.72, -1.04);
   g.add(linearJuteEmblem);
 
-  // 3-Tier Illuminated 2700K Grab & Go Glass Display at Left Concourse Approach
-  const grabShelf = createGrabAndGoShelf(mats, 1.08, 3);
-  grabShelf.position.set(-1.18, topY, 0.66);
-  grabShelf.scale.setScalar(0.92);
-  g.add(grabShelf);
-
-  const leftBasket = createOrangeBasket(mats, 0.18);
-  leftBasket.position.set(-1.82, topY, 0.04);
+  // Clean Fresh-Press Linear Countertop (no bottle racks or pickup board)
+  const leftBasket = createOrangeBasket(mats, 0.2);
+  leftBasket.position.set(-1.35, topY, 0.66);
   g.add(leftBasket);
 
   const fridge1 = createUnderCounterFridge(0.86, 0.82, 0.38, mats);
@@ -785,27 +763,17 @@ function buildLinearConcourse(
   g.add(b2);
 
   const pos = createPosTerminal(mats);
-  pos.position.set(1.12, topY, 0.68);
+  pos.position.set(1.02, topY, 0.68);
   pos.scale.setScalar(0.9);
   g.add(pos);
 
-  const tokenDisplay = createPickupTokenDisplay(mats);
-  tokenDisplay.position.set(0.45, topY, 0.72);
-  g.add(tokenDisplay);
-  upgradedOnlyMeshes.push(tokenDisplay);
-
   const menu = createMenuStand(mats);
-  menu.position.set(-0.34, topY, 0.72);
+  menu.position.set(-0.42, topY, 0.72);
   menu.scale.setScalar(0.88);
   g.add(menu);
 
-  const rightBottles = createBottleDisplay(mats, 4, 2, 0.082);
-  rightBottles.position.set(1.66, topY, 0.52);
-  rightBottles.rotation.y = 0.25;
-  g.add(rightBottles);
-
-  const frontBasket = createOrangeBasket(mats, 0.18);
-  frontBasket.position.set(0.02, topY, 0.72);
+  const frontBasket = createOrangeBasket(mats, 0.19);
+  frontBasket.position.set(0.24, topY, 0.72);
   g.add(frontBasket);
 
   const haloLeft = createCitrusRingLight(mats, {
@@ -813,7 +781,7 @@ function buildLinearConcourse(
     innerRadius: 0.56,
     heightY: 3.12,
     rodCount: 5,
-    lightIntensity: 3.6,
+    lightIntensity: 0.35,
   });
   haloLeft.group.position.x = -1.06;
   g.add(haloLeft.group);
@@ -823,7 +791,7 @@ function buildLinearConcourse(
     innerRadius: 0.56,
     heightY: 3.12,
     rodCount: 5,
-    lightIntensity: 3.6,
+    lightIntensity: 0.35,
   });
   haloRight.group.position.x = 1.06;
   g.add(haloRight.group);
@@ -834,12 +802,12 @@ function buildLinearConcourse(
     shortLabel: '02 · Linear Concourse',
     footprintSpec: '10.0 m² Exact · 4.70m × 2.25m Pill · 0.96m Staff Aisle',
     summary:
-      'High-throughput 10.0 m² inline concourse pill counter with 3-tier 2700K Grab & Go display, central press galley, and express POS + Pickup Token display.',
+      'High-throughput 10.0 m² inline concourse pill counter with central dual-juicer press galley, uncluttered front counter, and double-sided edge-lit Jute icon.',
     group: g,
     ringLights: [haloLeft.light, haloRight.light],
     upgradedOnlyMeshes,
     cameras: {
-      overview: { position: [4.35, 2.7, 4.95], target: [0, 1.22, 0] },
+      overview: { position: [2.8, 2.6, 5.45], target: [0, 1.32, 0] },
       sightline: { position: [5.1, 2.2, 9.6], target: [0, 1.65, -1.2] },
       customer: { position: [0.65, 1.56, 3.85], target: [0, 1.12, 0.1] },
       barista: { position: [0, 4.95, 1.9], target: [0, 1.0, 0] },
@@ -849,13 +817,13 @@ function buildLinearConcourse(
       lightingCam: { position: [1.0, 2.15, 2.1], target: [0, 1.4, -0.65] },
       materialsPin: [-1.85, 1.08, 0.55],
       materialsCam: { position: [-3.3, 1.65, 2.3], target: [-1.25, 0.85, 0.35] },
-      grabPin: [-1.18, 1.66, 0.74],
-      grabCam: { position: [-2.55, 1.85, 2.35], target: [-1.14, 1.38, 0.62] },
+      grabPin: [0.45, 2.05, -1.04],
+      grabCam: { position: [1.2, 1.95, 1.85], target: [0, 1.72, -1.04] },
       concoursePin: [-3.8, 3.35, -5.8],
       concourseCam: { position: [4.9, 2.35, 9.5], target: [-0.6, 2.05, -3.4] },
-      posPin: [0.85, 1.78, 0.72],
-      posCam: { position: [1.95, 1.75, 2.85], target: [0.78, 1.4, 0.68] },
-      fasciaPin: [0, 0.62, 0.98],
+      posPin: [1.02, 1.55, 0.68],
+      posCam: { position: [1.95, 1.68, 2.75], target: [0.92, 1.28, 0.65] },
+      fasciaPin: [0.78, 0.88, 0.96],
       fasciaCam: { position: [0.65, 1.22, 3.35], target: [0, 0.8, 0.88] },
     }),
   };
@@ -1043,26 +1011,18 @@ function buildSculpturalWave(
   pos.scale.setScalar(0.88);
   g.add(pos);
 
-  const tokenDisplay = createPickupTokenDisplay(mats);
-  tokenDisplay.position.set(0.08, topY, 0.96);
-  tokenDisplay.rotation.y = 0.12;
-  g.add(tokenDisplay);
-  upgradedOnlyMeshes.push(tokenDisplay);
-
   const menu = createMenuStand(mats);
   menu.position.set(-0.96, topY, 0.82);
   menu.rotation.y = -0.35;
   menu.scale.setScalar(0.88);
   g.add(menu);
 
-  // 2-Tier 2700K Illuminated Grab & Go Glass Display on the stepped pickup lobe
-  const waveGrabShelf = createGrabAndGoShelf(mats, 0.76, 2);
-  waveGrabShelf.position.set(1.32, platformH + 0.89, 0.78);
-  waveGrabShelf.rotation.y = -0.28;
-  g.add(waveGrabShelf);
+  const basketLobe = createOrangeBasket(mats, 0.19);
+  basketLobe.position.set(1.32, platformH + 0.89, 0.78);
+  g.add(basketLobe);
 
-  const basket1 = createOrangeBasket(mats, 0.18);
-  basket1.position.set(-0.46, topY, 0.98);
+  const basket1 = createOrangeBasket(mats, 0.19);
+  basket1.position.set(-0.4, topY, 0.98);
   g.add(basket1);
 
   const haloPrimary = createCitrusRingLight(mats, {
@@ -1070,7 +1030,7 @@ function buildSculpturalWave(
     innerRadius: 0.64,
     heightY: 3.28,
     rodCount: 5,
-    lightIntensity: 3.8,
+    lightIntensity: 0.35,
   });
   haloPrimary.group.position.set(-0.52, 0, -0.08);
   g.add(haloPrimary.group);
@@ -1080,7 +1040,7 @@ function buildSculpturalWave(
     innerRadius: 0.48,
     heightY: 2.98,
     rodCount: 5,
-    lightIntensity: 3.2,
+    lightIntensity: 0.35,
   });
   haloSecondary.group.position.set(0.76, 0, 0.18);
   g.add(haloSecondary.group);
@@ -1091,12 +1051,12 @@ function buildSculpturalWave(
     shortLabel: '03 · Sculptural Wave',
     footprintSpec: '10.0 m² Exact · 4.45m × 2.65m Wave · Overlapping Halos',
     summary:
-      'Organic 10.0 m² S-curve island with dual-height pickup counter, 2700K Grab & Go display, self-order pylon & Pickup Token display, and staggered overlapping ring lights.',
+      'Organic 10.0 m² S-curve island with dual-height counter, uncluttered live pressing sightlines, double-sided edge-lit Jute icon, and staggered overlapping ring lights.',
     group: g,
     ringLights: [haloPrimary.light, haloSecondary.light],
     upgradedOnlyMeshes,
     cameras: {
-      overview: { position: [4.2, 2.65, 4.75], target: [0.05, 1.22, 0] },
+      overview: { position: [2.5, 2.55, 5.25], target: [0.05, 1.32, 0] },
       sightline: { position: [4.9, 2.2, 9.5], target: [0, 1.65, -1.2] },
       customer: { position: [1.1, 1.56, 3.8], target: [0.1, 1.1, 0.1] },
       barista: { position: [0.05, 4.85, 1.85], target: [0, 1.0, 0] },
@@ -1106,13 +1066,13 @@ function buildSculpturalWave(
       lightingCam: { position: [0.75, 2.12, 2.05], target: [-0.25, 1.38, -0.72] },
       materialsPin: [-1.62, 1.08, 0.35],
       materialsCam: { position: [-3.15, 1.65, 2.15], target: [-1.1, 0.85, 0.25] },
-      grabPin: [1.32, 1.36, 0.78],
-      grabCam: { position: [2.75, 1.68, 2.25], target: [1.22, 1.18, 0.72] },
+      grabPin: [0.35, 2.05, -1.22],
+      grabCam: { position: [1.15, 1.98, 1.65], target: [-0.14, 1.7, -1.25] },
       concoursePin: [-3.8, 3.35, -5.8],
       concourseCam: { position: [4.75, 2.35, 9.4], target: [-0.7, 2.05, -3.4] },
-      posPin: [0.42, 1.78, 0.88],
-      posCam: { position: [1.65, 1.75, 2.95], target: [0.35, 1.4, 0.85] },
-      fasciaPin: [-0.36, 0.62, 1.22],
+      posPin: [0.68, 1.54, 0.78],
+      posCam: { position: [1.65, 1.68, 2.85], target: [0.58, 1.28, 0.75] },
+      fasciaPin: [0.38, 0.86, 1.15],
       fasciaCam: { position: [-0.05, 1.2, 3.45], target: [-0.32, 0.76, 1.05] },
     }),
   };
@@ -1282,37 +1242,25 @@ function buildCompactCorner(
   pos.scale.setScalar(0.88);
   g.add(pos);
 
-  const tokenDisplay = createPickupTokenDisplay(mats);
-  tokenDisplay.position.set(0.55, topY, 1.02);
-  tokenDisplay.rotation.y = 0.32;
-  g.add(tokenDisplay);
-  upgradedOnlyMeshes.push(tokenDisplay);
-
   const menu = createMenuStand(mats);
-  menu.position.set(-0.25, topY, 1.02);
+  menu.position.set(-0.28, topY, 1.02);
   menu.scale.setScalar(0.88);
   g.add(menu);
 
-  // 2-Tier 2700K Illuminated Grab & Go Glass Display on the right junction counter leg
-  const cornerGrabShelf = createGrabAndGoShelf(mats, 0.84, 2);
-  cornerGrabShelf.position.set(1.12, topY, -0.32);
-  cornerGrabShelf.rotation.y = Math.PI / 2;
-  g.add(cornerGrabShelf);
-
-  const bottlesFront = createBottleDisplay(mats, 4, 2, 0.08);
-  bottlesFront.position.set(-0.85, topY, 0.98);
-  g.add(bottlesFront);
-
-  const basket = createOrangeBasket(mats, 0.18);
-  basket.position.set(0.15, topY, 0.98);
+  const basket = createOrangeBasket(mats, 0.19);
+  basket.position.set(0.32, topY, 0.98);
   g.add(basket);
+
+  const basketSide = createOrangeBasket(mats, 0.18);
+  basketSide.position.set(1.12, topY, -0.35);
+  g.add(basketSide);
 
   const halo = createCitrusRingLight(mats, {
     outerRadius: 1.24,
     innerRadius: 0.7,
     heightY: 3.14,
     rodCount: 6,
-    lightIntensity: 4.4,
+    lightIntensity: 0.35,
   });
   halo.group.position.set(0.02, 0, -0.06);
   g.add(halo.group);
@@ -1323,12 +1271,12 @@ function buildCompactCorner(
     shortLabel: '04 · Compact L-Corner',
     footprintSpec: '10.0 m² Exact · 3.25m × 3.15m · 2.56 m² Staff Zone',
     summary:
-      'Ultra-efficient 10.0 m² junction-corner layout delivering 4.6m of counter frontage, illuminated 2700K Grab & Go leg, and 12m-readable Pickup Token display.',
+      'Ultra-efficient 10.0 m² junction-corner layout delivering 4.6m of unobstructed fresh-press counter frontage, rear prep wall, and double-sided edge-lit Jute icon.',
     group: g,
     ringLights: [halo.light],
     upgradedOnlyMeshes,
     cameras: {
-      overview: { position: [3.85, 2.55, 4.25], target: [0.02, 1.18, 0] },
+      overview: { position: [2.4, 2.48, 4.95], target: [0.02, 1.32, 0] },
       sightline: { position: [4.75, 2.15, 9.2], target: [0, 1.65, -1.2] },
       customer: { position: [1.85, 1.56, 3.45], target: [0.1, 1.08, 0.1] },
       barista: { position: [0.05, 4.55, 1.65], target: [0, 1.0, -0.08] },
@@ -1338,13 +1286,13 @@ function buildCompactCorner(
       lightingCam: { position: [0.92, 2.1, 1.85], target: [-0.16, 1.38, -0.9] },
       materialsPin: [-1.25, 1.08, 0.72],
       materialsCam: { position: [-2.85, 1.65, 2.25], target: [-0.95, 0.85, 0.55] },
-      grabPin: [1.14, 1.54, -0.32],
-      grabCam: { position: [2.8, 1.72, 0.55], target: [1.08, 1.32, -0.32] },
+      grabPin: [0.4, 2.02, -1.44],
+      grabCam: { position: [1.1, 1.95, 1.55], target: [-0.08, 1.68, -1.44] },
       concoursePin: [-3.8, 3.35, -5.8],
       concourseCam: { position: [4.6, 2.35, 9.1], target: [-0.7, 2.05, -3.4] },
-      posPin: [0.85, 1.78, 0.82],
-      posCam: { position: [2.25, 1.75, 2.65], target: [0.78, 1.4, 0.78] },
-      fasciaPin: [-0.02, 0.62, 1.32],
+      posPin: [1.1, 1.54, 0.58],
+      posCam: { position: [2.45, 1.68, 2.25], target: [1.02, 1.25, 0.55] },
+      fasciaPin: [0.72, 0.88, 1.3],
       fasciaCam: { position: [1.05, 1.2, 3.3], target: [0.15, 0.76, 1.02] },
     }),
   };

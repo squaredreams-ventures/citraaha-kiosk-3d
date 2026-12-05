@@ -257,7 +257,7 @@ function createArchitecturalPlanter(mats: KioskMaterialPalette): THREE.Group {
   return g;
 }
 
-// Clean, bright architectural daylight PMREM environment map (zero harsh glare spikes)
+// Balanced architectural daylight PMREM probe with real bright-to-shadow directional contrast
 function createProceduralEnvMap(
   renderer: THREE.WebGLRenderer,
   mode: LightingMode | 'baseline'
@@ -278,9 +278,9 @@ function createProceduralEnvMap(
     return rt.texture;
   }
 
-  // Soft airy daylight dome (neutral architectural studio/atrium ambience)
+  // Mid-toned architectural interior dome (gives metals & clearcoat true dark-to-bright specular depth!)
   const domeColor =
-    mode === 'evening' ? '#1c2638' : mode === 'golden' ? '#e8d8c8' : '#eaeff5';
+    mode === 'evening' ? '#141d2e' : mode === 'golden' ? '#58515c' : '#6c7a8a';
   envScene.add(
     new THREE.Mesh(
       new THREE.SphereGeometry(30, 24, 16),
@@ -288,37 +288,39 @@ function createProceduralEnvMap(
     )
   );
 
-  // Soft diffused skylight softboxes overhead (gentle 1.35x luminance — zero harsh specular blowout)
+  // Soft overhead skylight softboxes (moderate 2.2x luminance — crisp clearcoat edge reflections, zero glare)
   const skyPanelCol =
     mode === 'evening'
-      ? new THREE.Color('#3b527a').multiplyScalar(1.0)
+      ? new THREE.Color('#3b527a').multiplyScalar(1.1)
       : mode === 'golden'
-        ? new THREE.Color('#ffdfc2').multiplyScalar(1.4)
-        : new THREE.Color('#fffdf9').multiplyScalar(1.45);
+        ? new THREE.Color('#ffd3a6').multiplyScalar(2.1)
+        : new THREE.Color('#fffdf8').multiplyScalar(2.15);
   const skyPanelMat = new THREE.MeshBasicMaterial({ color: skyPanelCol, side: THREE.DoubleSide });
   for (const sx of [-10, 0, 10]) {
     for (const sz of [-7, 5]) {
-      const panel = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 4.4), skyPanelMat);
+      const panel = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 3.4), skyPanelMat);
       panel.rotation.x = Math.PI / 2;
       panel.position.set(sx, 12.5, sz);
       envScene.add(panel);
     }
   }
 
-  // Gentle curtain-wall daylight band along tarmac wall
+  // Key-side daylight curtain wall bays (-X / -Z directional reflection gradient)
   const winCol =
     mode === 'evening'
-      ? new THREE.Color('#284066').multiplyScalar(0.95)
+      ? new THREE.Color('#284066').multiplyScalar(1.05)
       : mode === 'golden'
-        ? new THREE.Color('#ffd3a8').multiplyScalar(1.5)
-        : new THREE.Color('#f5f9ff').multiplyScalar(1.55);
+        ? new THREE.Color('#ffbe82').multiplyScalar(2.4)
+        : new THREE.Color('#f4f9ff').multiplyScalar(2.3);
   const winMat = new THREE.MeshBasicMaterial({ color: winCol, side: THREE.DoubleSide });
-  const winBand = new THREE.Mesh(new THREE.PlaneGeometry(34, 10), winMat);
-  winBand.position.set(0, 5.5, -16);
-  envScene.add(winBand);
+  for (let i = -2; i <= 2; i++) {
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 11), winMat);
+    strip.position.set(i * 5.0, 5.5, -16);
+    envScene.add(strip);
+  }
 
-  // Warm neutral floor bounce matching #E8E2D8 architectural terrazzo
-  const floorCol = mode === 'evening' ? '#242228' : mode === 'golden' ? '#d8c8b6' : '#e8e2d8';
+  // Darker architectural floor shadow bounce so brass & stainless steel show rich contrast
+  const floorCol = mode === 'evening' ? '#161820' : mode === 'golden' ? '#52443a' : '#666d76';
   const floorCard = new THREE.Mesh(
     new THREE.PlaneGeometry(42, 42),
     new THREE.MeshBasicMaterial({ color: floorCol, side: THREE.DoubleSide })
@@ -327,7 +329,7 @@ function createProceduralEnvMap(
   floorCard.position.y = -3;
   envScene.add(floorCard);
 
-  const rt = pmrem.fromScene(envScene, 0.05);
+  const rt = pmrem.fromScene(envScene, 0.045);
   pmrem.dispose();
   return rt.texture;
 }
@@ -595,27 +597,6 @@ export function createAirportEnvironment(
     upgradedGroup.add(planter);
   }
 
-  // Subtle floor queue-guide markers separating FRESH PRESS & GRAB & GO lanes
-  const freshQueuePlate = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 0.48), mats.queueFreshMat);
-  freshQueuePlate.rotation.x = -Math.PI / 2;
-  freshQueuePlate.position.set(-1.15, 0.008, 2.75);
-  upgradedGroup.add(freshQueuePlate);
-
-  const grabQueuePlate = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 0.48), mats.queueGrabMat);
-  grabQueuePlate.rotation.x = -Math.PI / 2;
-  grabQueuePlate.position.set(1.15, 0.008, 2.75);
-  upgradedGroup.add(grabQueuePlate);
-
-  // Sleek low brushed-brass floor divider bollard between Fresh Press & Grab & Go lanes
-  const bollardBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.025, 18), mats.brushedGold);
-  bollardBase.position.set(0, 0.012, 2.75);
-  const bollardPost = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.84, 14), mats.brushedGold);
-  bollardPost.position.set(0, 0.43, 2.75);
-  bollardPost.castShadow = true;
-  const bollardCap = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 10), mats.brushedGold);
-  bollardCap.position.set(0, 0.86, 2.75);
-  upgradedGroup.add(bollardBase, bollardPost, bollardCap);
-
   // =========================================================================
   // 6. EXTERIOR TARMAC DEPTH, GATE LINE & PARKED COMMERCIAL AIRCRAFT
   // =========================================================================
@@ -705,31 +686,45 @@ export function createAirportEnvironment(
   });
 
   // =========================================================================
-  // 7. BALANCED NATURAL ARCHITECTURAL DAYLIGHT RIG (Zero Stacked Glare Lights!)
+  // 7. SCULPTED ARCHITECTURAL DAYLIGHT RIG (5:1 Key-to-Fill Depth, Zero Glare)
   // =========================================================================
-  // Soft HemisphereLight: sky tint #FFFDF9, ground bounce #E8E2D8, intensity 1.1
-  const hemiLight = new THREE.HemisphereLight('#FFFDF9', '#E8E2D8', 1.1);
+  // Controlled cool-sky / warm-stone HemisphereLight (0.36) so cast shadows and
+  // shadow-side curves retain true 3D volume instead of flattening out!
+  const hemiLight = new THREE.HemisphereLight('#c8dff8', '#6b6057', 0.36);
   group.add(hemiLight);
 
-  // One main soft DirectionalLight from upper-front-left: warm daylight #FFF9F0, intensity 1.8
-  const sunKey = new THREE.DirectionalLight('#FFF9F0', 1.8);
-  sunKey.position.set(-7.2, 11.2, 8.2);
+  // Primary side-raking warm daylight DirectionalLight (-13.5, 7.2, -1.8) carving
+  // clear sunlit highlights, rich cylindrical shading gradients, and grounded soft shadows!
+  const sunKey = new THREE.DirectionalLight('#FFF6E8', 2.85);
+  sunKey.position.set(-13.5, 7.2, -1.8);
   sunKey.castShadow = true;
   sunKey.shadow.mapSize.set(2048, 2048);
   sunKey.shadow.camera.near = 2;
   sunKey.shadow.camera.far = 36;
-  const frustum = 7.5;
+  const frustum = 6.2;
   sunKey.shadow.camera.left = -frustum;
   sunKey.shadow.camera.right = frustum;
   sunKey.shadow.camera.top = frustum;
   sunKey.shadow.camera.bottom = -frustum;
-  sunKey.shadow.bias = -0.0005;
-  sunKey.shadow.normalBias = 0.02;
-  sunKey.shadow.radius = 2.6;
+  sunKey.shadow.bias = -0.0004;
+  sunKey.shadow.normalBias = 0.015;
+  sunKey.shadow.radius = 1.9;
   group.add(sunKey);
 
-  // Architectural ceiling track housings on roof trusses (visual architecture only in Daylight;
-  // a single gentle warm evening accent activates softly ONLY in Evening mode!)
+  // Subtle cool opposite-side sky rim light separating shadow-side edges from the concourse
+  const skyRim = new THREE.DirectionalLight('#b8d6fa', 0.24);
+  skyRim.position.set(11.0, 6.8, -7.5);
+  group.add(skyRim);
+
+  // Soft wide-penumbra warm overhead hero focal pool centered on the kiosk bar & Valencia oranges
+  // Creates foreground-to-concourse depth without creating harsh specular hotspots
+  const kioskHeroSpot = new THREE.SpotLight('#fff0d6', 2.2, 8.5, 0.72, 0.92, 1.35);
+  kioskHeroSpot.position.set(-0.35, 4.35, 0.45);
+  kioskHeroSpot.target.position.set(0, 1.0, 0.1);
+  group.add(kioskHeroSpot);
+  group.add(kioskHeroSpot.target);
+
+  // Architectural ceiling track housings on roof trusses
   const fixtureMat = new THREE.MeshStandardMaterial({ color: '#272c34', roughness: 0.48, metalness: 0.55 });
   const lensMat = new THREE.MeshBasicMaterial({ color: '#fff3dc' });
   const fixtureCoords: [number, number, number][] = [
@@ -757,41 +752,41 @@ export function createAirportEnvironment(
     upgradedGroup.add(stem);
   }
 
-  // Gentle Evening-only warm architectural downlight (0.0 in Daylight so ZERO light stacking!)
-  const eveningOverheadWarm = new THREE.DirectionalLight('#ffd9a8', 0.0);
+  // Gentle Evening-only warm architectural downlight (0.0 in Daylight)
+  const eveningOverheadWarm = new THREE.DirectionalLight('#ffd69e', 0.0);
   eveningOverheadWarm.position.set(1.5, 9.5, 2.0);
   group.add(eveningOverheadWarm);
 
   scene.add(group);
 
-  // Airy daylight, warm Golden Hour, and readable Evening palettes
-  const dayTop = new THREE.Color('#8ec0ea');
-  const goldTop = new THREE.Color('#486898');
-  const nightTop = new THREE.Color('#101b32');
+  // Airy daylight, warm Golden Hour, and rich Evening palettes
+  const dayTop = new THREE.Color('#7db4e3');
+  const goldTop = new THREE.Color('#3b5b8c');
+  const nightTop = new THREE.Color('#0c162b');
 
-  const dayHorizon = new THREE.Color('#eef4fa');
-  const goldHorizon = new THREE.Color('#f7c394');
-  const nightHorizon = new THREE.Color('#223254');
+  const dayHorizon = new THREE.Color('#e4edf7');
+  const goldHorizon = new THREE.Color('#f4b47c');
+  const nightHorizon = new THREE.Color('#1c2a48');
 
-  const dayGround = new THREE.Color('#d2d6dc');
-  const goldGround = new THREE.Color('#b89f8a');
-  const nightGround = new THREE.Color('#182030');
+  const dayGround = new THREE.Color('#c4c9d0');
+  const goldGround = new THREE.Color('#a48a74');
+  const nightGround = new THREE.Color('#141b2a');
 
-  const dayHemiSky = new THREE.Color('#FFFDF9');
-  const goldHemiSky = new THREE.Color('#FFF0DC');
-  const nightHemiSky = new THREE.Color('#526c96');
+  const dayHemiSky = new THREE.Color('#c8dff8');
+  const goldHemiSky = new THREE.Color('#f2cca8');
+  const nightHemiSky = new THREE.Color('#324872');
 
-  const dayHemiGnd = new THREE.Color('#E8E2D8');
-  const goldHemiGnd = new THREE.Color('#D4BFA8');
-  const nightHemiGnd = new THREE.Color('#3a3026');
+  const dayHemiGnd = new THREE.Color('#6b6057');
+  const goldHemiGnd = new THREE.Color('#634b38');
+  const nightHemiGnd = new THREE.Color('#201914');
 
-  const daySunCol = new THREE.Color('#FFF9F0');
-  const goldSunCol = new THREE.Color('#FFD09B');
-  const nightSunCol = new THREE.Color('#8baae0');
+  const daySunCol = new THREE.Color('#FFF6E8');
+  const goldSunCol = new THREE.Color('#FFBE78');
+  const nightSunCol = new THREE.Color('#6c90cc');
 
-  const daySunPos = new THREE.Vector3(-7.2, 11.2, 8.2);
-  const goldSunPos = new THREE.Vector3(-12.5, 6.8, 7.5);
-  const nightSunPos = new THREE.Vector3(-6.5, 11.5, 7.5);
+  const daySunPos = new THREE.Vector3(-13.5, 7.2, -1.8);
+  const goldSunPos = new THREE.Vector3(-15.0, 4.8, -1.0);
+  const nightSunPos = new THREE.Vector3(-10.5, 9.5, -1.5);
 
   let isUpgraded = true;
   let lastG = 0;
@@ -808,50 +803,64 @@ export function createAirportEnvironment(
       skyUniforms.uHorizonColor.value.copy(dayHorizon).lerp(goldHorizon, g).lerp(nightHorizon, n);
       skyUniforms.uGroundColor.value.copy(dayGround).lerp(goldGround, g).lerp(nightGround, n);
 
-      // Clean horizon-matched far distance fog (starts at 36m..110m so the kiosk stays 100% crisp)
       if (!(scene.fog instanceof THREE.Fog)) {
-        scene.fog = new THREE.Fog('#eef4fa', 36, 110);
+        scene.fog = new THREE.Fog('#e4edf7', 36, 110);
       }
       scene.fog.color.copy(skyUniforms.uHorizonColor.value);
       scene.fog.near = 36;
       scene.fog.far = 110;
 
-      // Balanced Daylight HemisphereLight (1.10 in Daylight, 0.95 Golden, 0.52 Evening)
-      hemiLight.color.copy(dayHemiSky).lerp(goldHemiSky, g).lerp(nightHemiSky, n);
-      hemiLight.groundColor.copy(dayHemiGnd).lerp(goldHemiGnd, g).lerp(nightHemiGnd, n);
-      hemiLight.intensity = THREE.MathUtils.lerp(
-        THREE.MathUtils.lerp(1.1, 0.95, g),
-        0.52,
+      // Controlled IBL energy so directional shadows & dark-side cylindrical rolloff bite cleanly!
+      scene.environmentIntensity = THREE.MathUtils.lerp(
+        THREE.MathUtils.lerp(0.52, 0.48, g),
+        0.4,
         n
       );
 
-      // One main soft DirectionalLight from upper-front-left (1.80 in Daylight, 1.95 Golden, 0.55 Evening)
+      // Sculpted 5:1 key-to-fill balance (0.36 Daylight, 0.32 Golden, 0.24 Evening)
+      hemiLight.color.copy(dayHemiSky).lerp(goldHemiSky, g).lerp(nightHemiSky, n);
+      hemiLight.groundColor.copy(dayHemiGnd).lerp(goldHemiGnd, g).lerp(nightHemiGnd, n);
+      hemiLight.intensity = THREE.MathUtils.lerp(
+        THREE.MathUtils.lerp(0.36, 0.32, g),
+        0.24,
+        n
+      );
+
+      // Strong side-raking warm key light carving 3D depth across cylinder, oranges & oak
       sunKey.color.copy(daySunCol).lerp(goldSunCol, g).lerp(nightSunCol, n);
       sunKey.intensity = THREE.MathUtils.lerp(
-        THREE.MathUtils.lerp(1.8, 1.95, g),
-        0.55,
+        THREE.MathUtils.lerp(2.85, 3.0, g),
+        0.52,
         n
       );
       sunKey.position.copy(daySunPos).lerp(goldSunPos, g).lerp(nightSunPos, n);
 
-      // Gentle warm downlight activates softly only in Evening mode
-      eveningOverheadWarm.intensity = THREE.MathUtils.lerp(0.0, 0.9, n);
+      // Subtle cool rim fill on opposite shadow side
+      skyRim.intensity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.24, 0.2, g), 0.16, n);
 
-      // Soft natural skylight coffers (zero glare)
-      skylightGlazeMat.emissive.copy(dayHorizon).lerp(goldHorizon, g).lerp(new THREE.Color('#243554'), n);
+      // Warm kiosk focal pool elevating foreground depth against the cooler concourse
+      kioskHeroSpot.intensity = THREE.MathUtils.lerp(
+        THREE.MathUtils.lerp(2.2, 2.8, g),
+        4.4,
+        n
+      );
+
+      eveningOverheadWarm.intensity = THREE.MathUtils.lerp(0.0, 1.05, n);
+
+      skylightGlazeMat.emissive.copy(dayHorizon).lerp(goldHorizon, g).lerp(new THREE.Color('#1d2d4a'), n);
       skylightGlazeMat.emissiveIntensity = THREE.MathUtils.lerp(
-        THREE.MathUtils.lerp(0.75, 0.65, g),
-        0.25,
+        THREE.MathUtils.lerp(0.72, 0.62, g),
+        0.24,
         n
       );
 
       beaconMat.emissiveIntensity = THREE.MathUtils.lerp(0.25, 2.2, warmBoost);
-      const dayTarmac = new THREE.Color('#c2c8d0');
-      const goldTarmac = new THREE.Color('#a89380');
-      const nightTarmac = new THREE.Color('#263042');
+      const dayTarmac = new THREE.Color('#b6bcc5');
+      const goldTarmac = new THREE.Color('#9c8674');
+      const nightTarmac = new THREE.Color('#202938');
       tarmacMat.color.copy(dayTarmac).lerp(goldTarmac, g).lerp(nightTarmac, n);
-      colMat.color.set('#e2e6ec');
-      rightWallMat.color.set('#dfe3e8');
+      colMat.color.set('#cfd5dd');
+      rightWallMat.color.set('#cbd1d9');
 
       const desiredEnv: LightingMode = n > 0.5 ? 'evening' : g > 0.5 ? 'golden' : 'daylight';
       if (desiredEnv !== activeEnvKey) {
@@ -860,19 +869,21 @@ export function createAirportEnvironment(
           desiredEnv === 'evening' ? nightEnv : desiredEnv === 'golden' ? goldenEnv : dayEnv;
       }
     } else {
-      // BASELINE flat prior state for executive comparison
       scene.fog = null;
+      scene.environmentIntensity = 0.75;
+      kioskHeroSpot.intensity = 0;
       skyUniforms.uTopColor.value.set('#303a48');
       skyUniforms.uHorizonColor.value.set('#586370');
       skyUniforms.uGroundColor.value.set('#383e46');
 
       hemiLight.color.set('#96a0ac');
       hemiLight.groundColor.set('#403d3a');
-      hemiLight.intensity = THREE.MathUtils.lerp(0.65, 0.35, n);
+      hemiLight.intensity = THREE.MathUtils.lerp(0.95, 0.4, n);
 
       sunKey.color.set('#e6e2dc');
-      sunKey.intensity = THREE.MathUtils.lerp(1.15, 0.45, n);
-      sunKey.position.copy(daySunPos);
+      sunKey.intensity = THREE.MathUtils.lerp(0.9, 0.35, n);
+      sunKey.position.set(0, 12, 8);
+      skyRim.intensity = 0;
       eveningOverheadWarm.intensity = 0;
 
       tarmacMat.color.set('#4d535c');

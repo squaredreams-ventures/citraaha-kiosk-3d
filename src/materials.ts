@@ -106,28 +106,28 @@ export function createKioskMaterials(tex: ProceduralTextureSet): KioskMaterialPa
   });
 
   const toeKick = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#7a6c5a'),
+    color: new THREE.Color('#4a4138'),
     bumpMap: tex.brushedBump,
-    bumpScale: 0.004,
+    bumpScale: 0.005,
     roughness: 0.36,
-    metalness: 0.72,
-    envMapIntensity: 0.65,
+    metalness: 0.78,
+    envMapIntensity: 0.85,
   });
 
   // Controlled warm LED cove (clean amber accent, zero white bloom washout)
   const ledCove = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#ffe0a6'),
     emissive: new THREE.Color('#f59624'),
-    emissiveIntensity: 0.65,
+    emissiveIntensity: 0.85,
     roughness: 0.25,
     metalness: 0.0,
   });
 
-  // Controlled 2700K LED edge-grazer for Grab & Go tiers
+  // Controlled 2700K LED accent
   const led2700k = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#ffe4b4'),
     emissive: new THREE.Color('#f59a28'),
-    emissiveIntensity: 0.75,
+    emissiveIntensity: 0.85,
     roughness: 0.22,
     metalness: 0.0,
   });
@@ -137,21 +137,21 @@ export function createKioskMaterials(tex: ProceduralTextureSet): KioskMaterialPa
     map: tex.signColor,
     emissive: new THREE.Color('#ffb85c'),
     emissiveMap: tex.signEmissive,
-    emissiveIntensity: 0.45,
+    emissiveIntensity: 0.48,
     roughness: 0.34,
     metalness: 0.06,
   });
 
-  // 4. Anisotropic Brushed Brass (#cfa04a, balanced daylight reflectance)
+  // 4. Anisotropic Brushed Brass (#cfa04a, crisp 3D specular roll-off under raking daylight)
   const brushedGold = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color('#cfa04a'),
     bumpMap: tex.brushedBump,
     bumpScale: 0.004,
-    roughness: 0.24,
-    metalness: 0.9,
-    anisotropy: 0.75,
+    roughness: 0.22,
+    metalness: 0.92,
+    anisotropy: 0.8,
     anisotropyRotation: Math.PI / 2,
-    envMapIntensity: 0.88,
+    envMapIntensity: 1.15,
   });
 
   // 5. Crystal-Clear Low-Reflectivity Tempered Glass (ior ~1.45, ZERO hazy white fog over juicers!)
@@ -457,51 +457,51 @@ export function createKioskMaterials(tex: ProceduralTextureSet): KioskMaterialPa
     const warmBoost = Math.max(g * 0.5, n);
 
     if (isUpgraded) {
-      terrazzo.roughness = 0.34;
-      terrazzo.clearcoat = 0.28;
-      terrazzo.envMapIntensity = THREE.MathUtils.lerp(0.58, 0.45, n);
-      terrazzo.color.set('#ffffff');
+      terrazzo.roughness = 0.32;
+      terrazzo.clearcoat = 0.3;
+      terrazzo.envMapIntensity = THREE.MathUtils.lerp(0.75, 0.48, n);
+      terrazzo.color.set('#d4dae2');
 
-      brushedGold.roughness = 0.24;
-      brushedGold.metalness = 0.9;
-      brushedGold.anisotropy = 0.75;
-      brushedGold.envMapIntensity = 0.88;
+      brushedGold.roughness = 0.2;
+      brushedGold.metalness = 0.93;
+      brushedGold.anisotropy = 0.82;
+      brushedGold.envMapIntensity = 1.85;
 
-      counterTop.clearcoat = 0.28;
-      counterTop.clearcoatRoughness = 0.26;
+      counterTop.clearcoat = 0.32;
+      counterTop.clearcoatRoughness = 0.22;
       counterTop.roughness = 0.32;
-      counterTop.envMapIntensity = 0.55;
+      counterTop.envMapIntensity = 0.72;
 
       matteWhiteCounter.clearcoat = 0.08;
-      matteWhiteCounter.roughness = 0.5;
+      matteWhiteCounter.roughness = 0.54;
       matteWhiteCounter.envMapIntensity = 0.42;
 
-      stainlessSteel.anisotropy = 0.5;
-      stainlessSteel.roughness = 0.28;
-      stainlessSteel.envMapIntensity = 0.82;
+      stainlessSteel.anisotropy = 0.55;
+      stainlessSteel.roughness = 0.24;
+      stainlessSteel.envMapIntensity = 1.55;
 
       temperedGlass.opacity = THREE.MathUtils.lerp(0.13, 0.18, n);
       grabGlass.opacity = THREE.MathUtils.lerp(0.2, 0.25, n);
-      glassEdge.emissiveIntensity = THREE.MathUtils.lerp(0.16, 0.65, warmBoost);
+      glassEdge.emissiveIntensity = THREE.MathUtils.lerp(0.18, 0.65, warmBoost);
       glassEdge.opacity = 0.64;
 
       // Balanced non-glaring emissive intensities (gently lift in Evening without clipping!)
-      led2700k.emissiveIntensity = THREE.MathUtils.lerp(0.75, 1.85, warmBoost);
-      ledCove.emissiveIntensity = THREE.MathUtils.lerp(0.65, 1.65, warmBoost);
-      signPanel.emissiveIntensity = THREE.MathUtils.lerp(0.45, 1.35, warmBoost);
-      citrusDiffuser.emissiveIntensity = THREE.MathUtils.lerp(0.62, 1.45, warmBoost);
-      juteEdgeGlow.emissiveIntensity = THREE.MathUtils.lerp(0.78, 1.85, warmBoost);
+      led2700k.emissiveIntensity = THREE.MathUtils.lerp(0.95, 1.9, warmBoost);
+      ledCove.emissiveIntensity = THREE.MathUtils.lerp(0.95, 1.8, warmBoost);
+      signPanel.emissiveIntensity = THREE.MathUtils.lerp(0.42, 1.35, warmBoost);
+      citrusDiffuser.emissiveIntensity = THREE.MathUtils.lerp(0.65, 1.45, warmBoost);
+      juteEdgeGlow.emissiveIntensity = THREE.MathUtils.lerp(0.9, 1.85, warmBoost);
       juiceOrange.emissiveIntensity = THREE.MathUtils.lerp(0.08, 0.25, warmBoost);
       juiceInstanced.emissiveIntensity = THREE.MathUtils.lerp(0.06, 0.22, warmBoost);
       posScreen.emissiveIntensity = THREE.MathUtils.lerp(0.45, 0.95, n);
       tokenDisplayFace.emissiveIntensity = THREE.MathUtils.lerp(0.55, 1.1, n);
       wayfindingFace.emissiveIntensity = THREE.MathUtils.lerp(0.35, 0.85, n);
 
-      floorGlowDecal.opacity = THREE.MathUtils.lerp(0.42, 0.78, warmBoost);
-      floorContactAODecal.opacity = THREE.MathUtils.lerp(0.72, 0.55, n);
+      floorGlowDecal.opacity = THREE.MathUtils.lerp(0.52, 0.82, warmBoost);
+      floorContactAODecal.opacity = THREE.MathUtils.lerp(0.9, 0.62, n);
       skylightPoolMat.opacity = THREE.MathUtils.lerp(
-        THREE.MathUtils.lerp(0.34, 0.24, g),
-        0.03,
+        THREE.MathUtils.lerp(0.15, 0.12, g),
+        0.02,
         n
       );
       skylightPoolMat.color.lerpColors(new THREE.Color('#fffef8'), new THREE.Color('#ffdcb5'), g);
