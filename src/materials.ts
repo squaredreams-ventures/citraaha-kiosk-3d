@@ -20,7 +20,9 @@ export interface KioskMaterialPalette {
   chrome: THREE.MeshStandardMaterial;
   citrusDiffuser: THREE.MeshStandardMaterial;
   orangeFruit: THREE.MeshStandardMaterial;
+  orangeFruitInstanced: THREE.MeshStandardMaterial;
   juiceOrange: THREE.MeshStandardMaterial;
+  juiceInstanced: THREE.MeshStandardMaterial;
   juiceTurmeric: THREE.MeshStandardMaterial;
   juiceMint: THREE.MeshStandardMaterial;
   bottleGlass: THREE.MeshStandardMaterial;
@@ -53,355 +55,383 @@ export function createKioskMaterials(tex: ProceduralTextureSet): KioskMaterialPa
   let lastGolden = 0;
   let lastNight = 0;
 
-  // 1. Polished Airport Terrazzo (MeshPhysicalMaterial with clearcoat specular sheen)
+  // 1. Airy Satin-Polished Airport Terrazzo (subtle sheen, zero white glare)
   const terrazzo = new THREE.MeshPhysicalMaterial({
     map: tex.terrazzoColor,
     roughnessMap: tex.terrazzoRoughness,
-    roughness: 0.28,
-    metalness: 0.08,
-    clearcoat: 0.45,
-    clearcoatRoughness: 0.26,
-    envMapIntensity: 1.05,
+    roughness: 0.34,
+    metalness: 0.04,
+    clearcoat: 0.28,
+    clearcoatRoughness: 0.3,
+    envMapIntensity: 0.58,
   });
 
-  // 2. High-Res 2048px Natural Oak Platform & Joinery
+  // 2. High-Res 2048px Natural Warm Oak Platform & Joinery
   const oakPlatform = new THREE.MeshStandardMaterial({
     map: tex.oakColor,
     bumpMap: tex.oakBump,
-    bumpScale: 0.016,
+    bumpScale: 0.015,
     roughnessMap: tex.oakRoughness,
-    roughness: 0.48,
+    roughness: 0.52,
     metalness: 0.02,
-    envMapIntensity: 0.65,
+    envMapIntensity: 0.45,
   });
 
   const oakEdge = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#8a5729'),
-    roughness: 0.5,
-    metalness: 0.04,
+    color: new THREE.Color('#9e6b3b'),
+    roughness: 0.52,
+    metalness: 0.02,
   });
 
-  // 3. Matte-White Solid-Surface Corian & Clearcoat Worktop
+  // 3. Natural Cream / Matte White Corian Counter Surfaces (#F3EFEA / #FAF8F5 — never clipped)
   const matteWhiteCounter = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#f2efe9'),
+    color: new THREE.Color('#F3EFEA'),
     map: tex.counterColor,
     bumpMap: tex.counterBump,
-    bumpScale: 0.008,
-    roughness: 0.44,
-    metalness: 0.02,
-    clearcoat: 0.14,
-    clearcoatRoughness: 0.34,
-    envMapIntensity: 0.65,
+    bumpScale: 0.007,
+    roughness: 0.5,
+    metalness: 0.01,
+    clearcoat: 0.08,
+    clearcoatRoughness: 0.38,
+    envMapIntensity: 0.42,
   });
 
   const counterTop = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#f7f4ef'),
-    roughness: 0.28,
-    metalness: 0.02,
-    clearcoat: 0.35,
-    clearcoatRoughness: 0.22,
-    envMapIntensity: 0.95,
+    color: new THREE.Color('#FAF8F5'),
+    roughness: 0.32,
+    metalness: 0.01,
+    clearcoat: 0.28,
+    clearcoatRoughness: 0.26,
+    envMapIntensity: 0.55,
   });
 
   const toeKick = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#665847'),
+    color: new THREE.Color('#7a6c5a'),
     bumpMap: tex.brushedBump,
-    bumpScale: 0.005,
-    roughness: 0.32,
-    metalness: 0.82,
-    envMapIntensity: 1.0,
+    bumpScale: 0.004,
+    roughness: 0.36,
+    metalness: 0.72,
+    envMapIntensity: 0.65,
   });
 
-  // Warm under-counter LED cove wash
+  // Controlled warm LED cove (clean amber accent, zero white bloom washout)
   const ledCove = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#ffe4ad'),
-    emissive: new THREE.Color('#ff9c28'),
-    emissiveIntensity: 2.1,
-    roughness: 0.2,
+    color: new THREE.Color('#ffe0a6'),
+    emissive: new THREE.Color('#f59624'),
+    emissiveIntensity: 0.65,
+    roughness: 0.25,
     metalness: 0.0,
   });
 
-  // Dedicated 2700K warm LED edge-grazing strip along Grab & Go glass tiers
+  // Controlled 2700K LED edge-grazer for Grab & Go tiers
   const led2700k = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#ffe8bc'),
-    emissive: new THREE.Color('#ff9b24'),
-    emissiveIntensity: 2.6,
-    roughness: 0.18,
+    color: new THREE.Color('#ffe4b4'),
+    emissive: new THREE.Color('#f59a28'),
+    emissiveIntensity: 0.75,
+    roughness: 0.22,
     metalness: 0.0,
   });
 
+  // Clean legible backlit citraaha: fascia (balanced emissive, never washed out)
   const signPanel = new THREE.MeshStandardMaterial({
     map: tex.signColor,
-    emissive: new THREE.Color('#ffbe64'),
+    emissive: new THREE.Color('#ffb85c'),
     emissiveMap: tex.signEmissive,
-    emissiveIntensity: 1.45,
-    roughness: 0.26,
-    metalness: 0.1,
+    emissiveIntensity: 0.45,
+    roughness: 0.34,
+    metalness: 0.06,
   });
 
-  // 4. Anisotropic Brushed Brass (#cfa04a, anisotropy: 0.8, metalness: 0.94, roughness: 0.18)
+  // 4. Anisotropic Brushed Brass (#cfa04a, balanced daylight reflectance)
   const brushedGold = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color('#cfa04a'),
     bumpMap: tex.brushedBump,
     bumpScale: 0.004,
-    roughness: 0.18,
-    metalness: 0.94,
-    anisotropy: 0.8,
+    roughness: 0.24,
+    metalness: 0.9,
+    anisotropy: 0.75,
     anisotropyRotation: Math.PI / 2,
-    envMapIntensity: 1.55,
+    envMapIntensity: 0.88,
   });
 
-  // Curved outer tempered glass shell
+  // 5. Crystal-Clear Low-Reflectivity Tempered Glass (ior ~1.45, ZERO hazy white fog over juicers!)
   const temperedGlass = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#d2eae6'),
+    color: new THREE.Color('#f2faf8'),
+    transparent: true,
+    opacity: 0.13,
+    roughness: 0.05,
+    metalness: 0.0,
+    ior: 1.45,
+    reflectivity: 0.35,
+    clearcoat: 0.22,
+    clearcoatRoughness: 0.08,
+    envMapIntensity: 0.42,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+
+  // Clean low-haze beveled glass shelves for Grab & Go display
+  const grabGlass = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color('#f4fbfa'),
     transparent: true,
     opacity: 0.2,
-    roughness: 0.06,
-    metalness: 0.08,
-    reflectivity: 0.92,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.05,
-    envMapIntensity: 1.45,
+    roughness: 0.05,
+    metalness: 0.0,
+    ior: 1.45,
+    reflectivity: 0.4,
+    clearcoat: 0.3,
+    clearcoatRoughness: 0.08,
+    envMapIntensity: 0.5,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
 
-  // Upgraded Grab & Go beveled tempered glass shelves
-  const grabGlass = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#e0f4f0'),
-    transparent: true,
-    opacity: 0.34,
-    roughness: 0.04,
-    metalness: 0.06,
-    reflectivity: 0.98,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
-    envMapIntensity: 1.8,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-  });
-
-  // Crisp luminous green-tinted beveled glass edges catching 2700K LED graze
+  // Subtle tinted glass bevel edge (zero white glow haze)
   const glassEdge = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#c9ebe3'),
+    color: new THREE.Color('#bde0d8'),
     emissive: new THREE.Color('#ffbe6e'),
-    emissiveIntensity: 0.48,
+    emissiveIntensity: 0.16,
     transparent: true,
-    opacity: 0.82,
-    roughness: 0.1,
-    metalness: 0.18,
+    opacity: 0.62,
+    roughness: 0.14,
+    metalness: 0.1,
   });
 
-  // Anisotropic brushed stainless steel for commercial presses & work deck
+  // Clean natural commercial brushed stainless steel
   const stainlessSteel = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#cfd5dc'),
+    color: new THREE.Color('#d6dce2'),
     bumpMap: tex.brushedBump,
-    bumpScale: 0.005,
-    roughness: 0.22,
-    metalness: 0.92,
-    anisotropy: 0.65,
-    envMapIntensity: 1.35,
+    bumpScale: 0.004,
+    roughness: 0.28,
+    metalness: 0.86,
+    anisotropy: 0.5,
+    envMapIntensity: 0.82,
   });
 
   const darkStainless = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#3b4048'),
+    color: new THREE.Color('#58606a'),
     bumpMap: tex.brushedBump,
-    bumpScale: 0.005,
-    roughness: 0.34,
-    metalness: 0.82,
-    envMapIntensity: 0.95,
+    bumpScale: 0.004,
+    roughness: 0.38,
+    metalness: 0.72,
+    envMapIntensity: 0.65,
   });
 
   const chrome = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#edf1f5'),
-    roughness: 0.08,
-    metalness: 0.98,
-    envMapIntensity: 1.5,
+    color: new THREE.Color('#eef2f6'),
+    roughness: 0.12,
+    metalness: 0.94,
+    envMapIntensity: 0.95,
   });
 
+  // Balanced amber citrus-slice ring diffuser (visible segments, zero bloom blowout!)
   const citrusDiffuser = new THREE.MeshStandardMaterial({
     map: tex.citrusRingColor,
-    emissive: new THREE.Color('#ffa222'),
+    emissive: new THREE.Color('#ffaa2e'),
     emissiveMap: tex.citrusRingEmissive,
-    emissiveIntensity: 1.55,
-    roughness: 0.24,
+    emissiveIntensity: 0.62,
+    roughness: 0.32,
     metalness: 0.02,
     side: THREE.DoubleSide,
   });
 
+  // 6. True-to-Life Vibrant Natural Valencia Oranges (#F58220–#FF8C1A, roughness 0.44)
+  // Non-instanced citrus parts (juicer press drums)
   const orangeFruit = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#f27408'),
+    color: new THREE.Color('#F8881E'),
     bumpMap: tex.orangeBump,
-    bumpScale: 0.018,
-    roughness: 0.32,
-    metalness: 0.03,
-    envMapIntensity: 0.85,
+    bumpScale: 0.015,
+    roughness: 0.44,
+    metalness: 0.0,
+    envMapIntensity: 0.55,
   });
 
+  // Pure white base so InstancedMesh.setColorAt applies exact #F58220–#FF8C1A WITHOUT dark red-brown double-multiplication!
+  const orangeFruitInstanced = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#ffffff'),
+    bumpMap: tex.orangeBump,
+    bumpScale: 0.015,
+    roughness: 0.45,
+    metalness: 0.0,
+    envMapIntensity: 0.55,
+  });
+
+  // True-to-life fresh cold-pressed Valencia orange juice (roughness 0.18, vibrant #FF8C1A)
   const juiceOrange = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#f7820a'),
-    emissive: new THREE.Color('#f26e00'),
-    emissiveIntensity: 0.42,
-    roughness: 0.12,
-    metalness: 0.02,
+    color: new THREE.Color('#FF8C1A'),
+    emissive: new THREE.Color('#F58220'),
+    emissiveIntensity: 0.08,
+    roughness: 0.18,
+    metalness: 0.0,
+    envMapIntensity: 0.55,
+  });
+
+  // Pure white base for instanced juice bottles so exact #F58220 / #FF8C1A / #FFA629 colors read true!
+  const juiceInstanced = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#ffffff'),
+    emissive: new THREE.Color('#F58220'),
+    emissiveIntensity: 0.06,
+    roughness: 0.18,
+    metalness: 0.0,
+    envMapIntensity: 0.55,
   });
 
   const juiceTurmeric = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#d46005'),
-    emissive: new THREE.Color('#b04b00'),
-    emissiveIntensity: 0.36,
-    roughness: 0.14,
-    metalness: 0.02,
+    color: new THREE.Color('#F08018'),
+    emissive: new THREE.Color('#E07010'),
+    emissiveIntensity: 0.06,
+    roughness: 0.2,
+    metalness: 0.0,
   });
 
   const juiceMint = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#e39c16'),
-    emissive: new THREE.Color('#aa7004'),
-    emissiveIntensity: 0.32,
-    roughness: 0.12,
-    metalness: 0.02,
+    color: new THREE.Color('#F5A623'),
+    emissive: new THREE.Color('#D88C14'),
+    emissiveIntensity: 0.05,
+    roughness: 0.18,
+    metalness: 0.0,
   });
 
   const bottleGlass = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#ffffff'),
     transparent: true,
-    opacity: 0.34,
-    roughness: 0.05,
-    metalness: 0.14,
-    envMapIntensity: 1.85,
+    opacity: 0.22,
+    roughness: 0.06,
+    metalness: 0.02,
+    envMapIntensity: 0.65,
     depthWrite: false,
   });
 
   const bottleLabel = new THREE.MeshStandardMaterial({
     map: tex.bottleLabelTexture,
-    roughness: 0.48,
-    metalness: 0.02,
+    roughness: 0.55,
+    metalness: 0.0,
   });
 
   const posBody = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#14171c'),
-    roughness: 0.28,
-    metalness: 0.45,
-    envMapIntensity: 1.0,
+    color: new THREE.Color('#1d2128'),
+    roughness: 0.34,
+    metalness: 0.35,
+    envMapIntensity: 0.65,
   });
 
   const posScreen = new THREE.MeshStandardMaterial({
     map: tex.posTexture,
     emissive: new THREE.Color('#ffffff'),
     emissiveMap: tex.posTexture,
-    emissiveIntensity: 0.95,
-    roughness: 0.12,
-    metalness: 0.08,
+    emissiveIntensity: 0.45,
+    roughness: 0.18,
+    metalness: 0.04,
   });
 
   const tokenDisplayFace = new THREE.MeshStandardMaterial({
     map: tex.tokenDisplayTexture,
     emissive: new THREE.Color('#ffffff'),
     emissiveMap: tex.tokenDisplayTexture,
-    emissiveIntensity: 1.15,
-    roughness: 0.14,
-    metalness: 0.05,
+    emissiveIntensity: 0.55,
+    roughness: 0.2,
+    metalness: 0.04,
   });
 
   const wayfindingFace = new THREE.MeshStandardMaterial({
     map: tex.wayfindingTexture,
-    emissive: new THREE.Color('#fff7e2'),
+    emissive: new THREE.Color('#fff9eb'),
     emissiveMap: tex.wayfindingTexture,
-    emissiveIntensity: 0.82,
-    roughness: 0.25,
-    metalness: 0.08,
+    emissiveIntensity: 0.35,
+    roughness: 0.32,
+    metalness: 0.05,
   });
 
   const queueFreshMat = new THREE.MeshBasicMaterial({
     map: tex.queueFreshTexture,
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.9,
     depthWrite: false,
   });
 
   const queueGrabMat = new THREE.MeshBasicMaterial({
     map: tex.queueGrabTexture,
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.9,
     depthWrite: false,
   });
 
   const menuFace = new THREE.MeshStandardMaterial({
     map: tex.menuTexture,
-    roughness: 0.44,
-    metalness: 0.02,
+    roughness: 0.5,
+    metalness: 0.0,
   });
 
   const apronOrange = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#cb540a'),
-    roughness: 0.82,
+    color: new THREE.Color('#EB7A18'),
+    roughness: 0.78,
     metalness: 0.0,
   });
 
   const baristaWhite = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#252a30'),
+    color: new THREE.Color('#30363e'),
     roughness: 0.78,
     metalness: 0.02,
   });
 
   const figureSkin = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#c99d7c'),
-    roughness: 0.62,
+    color: new THREE.Color('#d2a684'),
+    roughness: 0.64,
     metalness: 0.0,
   });
 
   const figureDark = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#23272e'),
-    roughness: 0.74,
-    metalness: 0.05,
+    color: new THREE.Color('#2c323b'),
+    roughness: 0.75,
+    metalness: 0.04,
   });
 
   const curtainGlass = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#b6cfe2'),
+    color: new THREE.Color('#dcecf6'),
     transparent: true,
-    opacity: 0.16,
+    opacity: 0.12,
     roughness: 0.08,
-    metalness: 0.14,
-    envMapIntensity: 1.1,
+    metalness: 0.06,
+    envMapIntensity: 0.45,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
 
   const mullionSteel = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#39404a'),
-    roughness: 0.42,
-    metalness: 0.76,
-    envMapIntensity: 0.9,
+    color: new THREE.Color('#5a636e'),
+    roughness: 0.46,
+    metalness: 0.62,
+    envMapIntensity: 0.55,
   });
 
   const ceilingPlaster = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#d2d7de'),
-    roughness: 0.86,
-    metalness: 0.04,
+    color: new THREE.Color('#e6eaef'),
+    roughness: 0.88,
+    metalness: 0.02,
   });
 
   const juteTextile = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#d9ba88'),
+    color: new THREE.Color('#dcc090'),
     map: tex.juteColor,
     bumpMap: tex.juteBump,
-    bumpScale: 0.046,
-    roughness: 0.9,
-    metalness: 0.02,
-    envMapIntensity: 0.35,
+    bumpScale: 0.04,
+    roughness: 0.88,
+    metalness: 0.0,
+    envMapIntensity: 0.3,
   });
 
   const juteEdgeGlow = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#ffebc0'),
-    emissive: new THREE.Color('#ffa026'),
-    emissiveIntensity: 2.15,
-    roughness: 0.2,
+    color: new THREE.Color('#ffe8bc'),
+    emissive: new THREE.Color('#f79d28'),
+    emissiveIntensity: 0.78,
+    roughness: 0.26,
     metalness: 0.0,
   });
 
   const floorGlowDecal = new THREE.MeshBasicMaterial({
     map: tex.floorGlowRing,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.42,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
@@ -409,14 +439,14 @@ export function createKioskMaterials(tex: ProceduralTextureSet): KioskMaterialPa
   const floorContactAODecal = new THREE.MeshBasicMaterial({
     map: tex.floorContactAO,
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.72,
     depthWrite: false,
   });
 
   const skylightPoolMat = new THREE.MeshBasicMaterial({
     map: tex.skylightPoolDecal,
     transparent: true,
-    opacity: 0.52,
+    opacity: 0.34,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
@@ -424,115 +454,118 @@ export function createKioskMaterials(tex: ProceduralTextureSet): KioskMaterialPa
   const applyAllModes = () => {
     const g = lastGolden;
     const n = lastNight;
-    const warmBoost = Math.max(g * 0.55, n);
+    const warmBoost = Math.max(g * 0.5, n);
 
     if (isUpgraded) {
-      // EXECUTIVE UPGRADED PBR & OPTICS
-      terrazzo.roughness = 0.28;
-      terrazzo.clearcoat = 0.45;
-      terrazzo.envMapIntensity = THREE.MathUtils.lerp(1.05, 0.75, n);
+      terrazzo.roughness = 0.34;
+      terrazzo.clearcoat = 0.28;
+      terrazzo.envMapIntensity = THREE.MathUtils.lerp(0.58, 0.45, n);
       terrazzo.color.set('#ffffff');
 
-      brushedGold.roughness = 0.18;
-      brushedGold.metalness = 0.94;
-      brushedGold.anisotropy = 0.8;
-      brushedGold.envMapIntensity = 1.55;
+      brushedGold.roughness = 0.24;
+      brushedGold.metalness = 0.9;
+      brushedGold.anisotropy = 0.75;
+      brushedGold.envMapIntensity = 0.88;
 
-      counterTop.clearcoat = 0.35;
-      counterTop.clearcoatRoughness = 0.22;
-      counterTop.roughness = 0.28;
-      counterTop.envMapIntensity = 0.95;
+      counterTop.clearcoat = 0.28;
+      counterTop.clearcoatRoughness = 0.26;
+      counterTop.roughness = 0.32;
+      counterTop.envMapIntensity = 0.55;
 
-      matteWhiteCounter.clearcoat = 0.14;
-      matteWhiteCounter.roughness = 0.44;
-      matteWhiteCounter.envMapIntensity = 0.65;
+      matteWhiteCounter.clearcoat = 0.08;
+      matteWhiteCounter.roughness = 0.5;
+      matteWhiteCounter.envMapIntensity = 0.42;
 
-      stainlessSteel.anisotropy = 0.65;
-      stainlessSteel.roughness = 0.22;
-      stainlessSteel.envMapIntensity = 1.35;
+      stainlessSteel.anisotropy = 0.5;
+      stainlessSteel.roughness = 0.28;
+      stainlessSteel.envMapIntensity = 0.82;
 
-      grabGlass.opacity = 0.34;
-      grabGlass.clearcoat = 1.0;
-      glassEdge.emissiveIntensity = THREE.MathUtils.lerp(0.5, 1.1, warmBoost);
-      glassEdge.opacity = 0.84;
+      temperedGlass.opacity = THREE.MathUtils.lerp(0.13, 0.18, n);
+      grabGlass.opacity = THREE.MathUtils.lerp(0.2, 0.25, n);
+      glassEdge.emissiveIntensity = THREE.MathUtils.lerp(0.16, 0.65, warmBoost);
+      glassEdge.opacity = 0.64;
 
-      led2700k.emissiveIntensity = THREE.MathUtils.lerp(2.4, 3.8, warmBoost);
-      ledCove.emissiveIntensity = THREE.MathUtils.lerp(2.0, 3.2, warmBoost);
-      signPanel.emissiveIntensity = THREE.MathUtils.lerp(1.45, 2.35, warmBoost);
-      citrusDiffuser.emissiveIntensity = THREE.MathUtils.lerp(1.55, 2.35, warmBoost);
-      juteEdgeGlow.emissiveIntensity = THREE.MathUtils.lerp(2.1, 3.4, warmBoost);
-      juiceOrange.emissiveIntensity = THREE.MathUtils.lerp(0.42, 0.68, warmBoost);
-      posScreen.emissiveIntensity = THREE.MathUtils.lerp(0.95, 1.35, n);
-      tokenDisplayFace.emissiveIntensity = THREE.MathUtils.lerp(1.15, 1.55, n);
-      wayfindingFace.emissiveIntensity = THREE.MathUtils.lerp(0.75, 1.25, n);
+      // Balanced non-glaring emissive intensities (gently lift in Evening without clipping!)
+      led2700k.emissiveIntensity = THREE.MathUtils.lerp(0.75, 1.85, warmBoost);
+      ledCove.emissiveIntensity = THREE.MathUtils.lerp(0.65, 1.65, warmBoost);
+      signPanel.emissiveIntensity = THREE.MathUtils.lerp(0.45, 1.35, warmBoost);
+      citrusDiffuser.emissiveIntensity = THREE.MathUtils.lerp(0.62, 1.45, warmBoost);
+      juteEdgeGlow.emissiveIntensity = THREE.MathUtils.lerp(0.78, 1.85, warmBoost);
+      juiceOrange.emissiveIntensity = THREE.MathUtils.lerp(0.08, 0.25, warmBoost);
+      juiceInstanced.emissiveIntensity = THREE.MathUtils.lerp(0.06, 0.22, warmBoost);
+      posScreen.emissiveIntensity = THREE.MathUtils.lerp(0.45, 0.95, n);
+      tokenDisplayFace.emissiveIntensity = THREE.MathUtils.lerp(0.55, 1.1, n);
+      wayfindingFace.emissiveIntensity = THREE.MathUtils.lerp(0.35, 0.85, n);
 
-      floorGlowDecal.opacity = THREE.MathUtils.lerp(0.72, 1.0, warmBoost);
-      floorContactAODecal.opacity = THREE.MathUtils.lerp(0.92, 0.65, n);
+      floorGlowDecal.opacity = THREE.MathUtils.lerp(0.42, 0.78, warmBoost);
+      floorContactAODecal.opacity = THREE.MathUtils.lerp(0.72, 0.55, n);
       skylightPoolMat.opacity = THREE.MathUtils.lerp(
-        THREE.MathUtils.lerp(0.55, 0.38, g),
-        0.04,
+        THREE.MathUtils.lerp(0.34, 0.24, g),
+        0.03,
         n
       );
-      skylightPoolMat.color.lerpColors(new THREE.Color('#eef7ff'), new THREE.Color('#ffd3a6'), g);
+      skylightPoolMat.color.lerpColors(new THREE.Color('#fffef8'), new THREE.Color('#ffdcb5'), g);
 
-      ceilingPlaster.color.set('#d2d7de');
-      const dayGlass = new THREE.Color('#b6cfe2');
-      const goldGlass = new THREE.Color('#e0b58d');
-      const nightGlass = new THREE.Color('#131e33');
+      ceilingPlaster.color.set('#e6eaef');
+      const dayGlass = new THREE.Color('#dcecf6');
+      const goldGlass = new THREE.Color('#f0cca6');
+      const nightGlass = new THREE.Color('#18243b');
       curtainGlass.color.copy(dayGlass).lerp(goldGlass, g).lerp(nightGlass, n);
-      curtainGlass.opacity = THREE.MathUtils.lerp(0.16, 0.28, n);
+      curtainGlass.opacity = THREE.MathUtils.lerp(0.12, 0.24, n);
     } else {
-      // BASELINE (Prior Flat State for Live Executive Before/After Comparison!)
+      // BASELINE comparison state
       terrazzo.roughness = 0.62;
       terrazzo.clearcoat = 0.0;
-      terrazzo.envMapIntensity = 0.25;
-      terrazzo.color.set('#7a8088');
+      terrazzo.envMapIntensity = 0.22;
+      terrazzo.color.set('#848a92');
 
-      brushedGold.roughness = 0.42;
-      brushedGold.metalness = 0.78;
+      brushedGold.roughness = 0.45;
+      brushedGold.metalness = 0.75;
       brushedGold.anisotropy = 0.0;
-      brushedGold.envMapIntensity = 0.45;
+      brushedGold.envMapIntensity = 0.35;
 
       counterTop.clearcoat = 0.0;
-      counterTop.roughness = 0.62;
-      counterTop.envMapIntensity = 0.22;
+      counterTop.roughness = 0.65;
+      counterTop.envMapIntensity = 0.2;
 
       matteWhiteCounter.clearcoat = 0.0;
-      matteWhiteCounter.roughness = 0.66;
-      matteWhiteCounter.envMapIntensity = 0.18;
+      matteWhiteCounter.roughness = 0.68;
+      matteWhiteCounter.envMapIntensity = 0.16;
 
       stainlessSteel.anisotropy = 0.0;
-      stainlessSteel.roughness = 0.4;
-      stainlessSteel.envMapIntensity = 0.4;
+      stainlessSteel.roughness = 0.44;
+      stainlessSteel.envMapIntensity = 0.35;
 
+      temperedGlass.opacity = 0.16;
       grabGlass.opacity = 0.14;
-      grabGlass.clearcoat = 0.0;
       glassEdge.emissiveIntensity = 0.0;
-      glassEdge.opacity = 0.28;
+      glassEdge.opacity = 0.25;
 
-      led2700k.emissiveIntensity = 0.4;
-      ledCove.emissiveIntensity = THREE.MathUtils.lerp(0.75, 1.35, warmBoost);
-      signPanel.emissiveIntensity = THREE.MathUtils.lerp(0.7, 1.15, warmBoost);
-      citrusDiffuser.emissiveIntensity = THREE.MathUtils.lerp(0.95, 1.4, warmBoost);
-      juteEdgeGlow.emissiveIntensity = THREE.MathUtils.lerp(0.8, 1.4, warmBoost);
-      juiceOrange.emissiveIntensity = 0.08;
-      posScreen.emissiveIntensity = 0.35;
-      tokenDisplayFace.emissiveIntensity = 0.35;
-      wayfindingFace.emissiveIntensity = 0.25;
+      led2700k.emissiveIntensity = 0.2;
+      ledCove.emissiveIntensity = 0.3;
+      signPanel.emissiveIntensity = 0.25;
+      citrusDiffuser.emissiveIntensity = 0.35;
+      juteEdgeGlow.emissiveIntensity = 0.3;
+      juiceOrange.emissiveIntensity = 0.0;
+      juiceInstanced.emissiveIntensity = 0.0;
+      posScreen.emissiveIntensity = 0.22;
+      tokenDisplayFace.emissiveIntensity = 0.22;
+      wayfindingFace.emissiveIntensity = 0.15;
 
-      floorGlowDecal.opacity = THREE.MathUtils.lerp(0.18, 0.35, warmBoost);
-      floorContactAODecal.opacity = 0.32;
+      floorGlowDecal.opacity = 0.14;
+      floorContactAODecal.opacity = 0.28;
       skylightPoolMat.opacity = 0.0;
 
       ceilingPlaster.color.set('#323740');
       curtainGlass.color.set('#2c3a4c');
-      curtainGlass.opacity = 0.28;
+      curtainGlass.opacity = 0.25;
     }
 
     terrazzo.needsUpdate = true;
     brushedGold.needsUpdate = true;
     counterTop.needsUpdate = true;
     matteWhiteCounter.needsUpdate = true;
+    temperedGlass.needsUpdate = true;
     grabGlass.needsUpdate = true;
   };
 
@@ -566,7 +599,9 @@ export function createKioskMaterials(tex: ProceduralTextureSet): KioskMaterialPa
     chrome,
     citrusDiffuser,
     orangeFruit,
+    orangeFruitInstanced,
     juiceOrange,
+    juiceInstanced,
     juiceTurmeric,
     juiceMint,
     bottleGlass,

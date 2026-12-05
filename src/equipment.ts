@@ -13,11 +13,11 @@ export function createOrangePile(
   const positions: THREE.Vector3[] = [];
   const colors: THREE.Color[] = [];
   const basePalette = [
-    new THREE.Color('#f78a14'),
-    new THREE.Color('#fa961c'),
-    new THREE.Color('#ea790c'),
-    new THREE.Color('#ff9d22'),
-    new THREE.Color('#f18110'),
+    new THREE.Color('#F58220'),
+    new THREE.Color('#FF8C1A'),
+    new THREE.Color('#FA8A1E'),
+    new THREE.Color('#FF9422'),
+    new THREE.Color('#F47F1C'),
   ];
 
   const step = orangeRadius * 1.78;
@@ -49,7 +49,7 @@ export function createOrangePile(
   }
 
   const geo = new THREE.SphereGeometry(orangeRadius, 14, 12);
-  const mesh = new THREE.InstancedMesh(geo, mats.orangeFruit, positions.length);
+  const mesh = new THREE.InstancedMesh(geo, mats.orangeFruitInstanced, positions.length);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
 
@@ -381,16 +381,16 @@ export function createBottleDisplay(
   const labelGeo = new THREE.CylinderGeometry(0.0332, 0.0332, 0.048, 12, 1, true);
   const capGeo = new THREE.CylinderGeometry(0.017, 0.017, 0.028, 10);
 
-  const juiceInst = new THREE.InstancedMesh(juiceGeo, mats.juiceOrange, count);
+  const juiceInst = new THREE.InstancedMesh(juiceGeo, mats.juiceInstanced, count);
   const glassInst = new THREE.InstancedMesh(bodyGeo, mats.bottleGlass, count);
   const labelInst = new THREE.InstancedMesh(labelGeo, mats.bottleLabel, count);
   const capInst = new THREE.InstancedMesh(capGeo, mats.brushedGold, count);
 
   const juiceColors = [
-    new THREE.Color('#f78d16'),
-    new THREE.Color('#fa981c'),
-    new THREE.Color('#d9700e'),
-    new THREE.Color('#e8a828'),
+    new THREE.Color('#FF8C1A'),
+    new THREE.Color('#F58220'),
+    new THREE.Color('#F7941D'),
+    new THREE.Color('#F5AC26'),
   ];
 
   const dummy = new THREE.Object3D();
@@ -808,13 +808,6 @@ export function createJuteIconLogo(
       g.add(new THREE.Mesh(frontTrimGeo, mats.brushedGold), new THREE.Mesh(backTrimGeo, mats.brushedGold));
     }
   }
-
-  // Soft warm ambient halo lights radiating gently from both sides of the edge-lit jute emblem
-  const innerHalo = new THREE.PointLight('#ffbb55', 1.6, 4.2, 1.8);
-  innerHalo.position.set(0, 0, 0.24);
-  const outerHalo = new THREE.PointLight('#ffbb55', 1.6, 4.2, 1.8);
-  outerHalo.position.set(0, 0, -0.24);
-  g.add(innerHalo, outerHalo);
 
   return g;
 }

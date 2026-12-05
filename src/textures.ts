@@ -69,13 +69,13 @@ export function generateProceduralTextures(maxAnisotropy = 8): ProceduralTexture
   const rand = mulberry32(202604);
   const aniso = Math.min(16, Math.max(4, maxAnisotropy));
 
-  // 1. Polished Airport Terrazzo (Fine Aggregate + Specular Variation + Brass Expansion Joints)
+  // 1. Clean Bright Architectural Airport Terrazzo (Balanced Daylight Stone + Brass Joints)
   const [tColCanvas, tCol] = createCanvas(1024, 1024);
   const [tRghCanvas, tRgh] = createCanvas(1024, 1024);
 
-  tCol.fillStyle = '#adb4bc';
+  tCol.fillStyle = '#bac0c8';
   tCol.fillRect(0, 0, 1024, 1024);
-  tRgh.fillStyle = '#3c3c3c'; // polished architectural terrazzo (~0.24 base roughness)
+  tRgh.fillStyle = '#585858'; // natural satin-polished terrazzo
   tRgh.fillRect(0, 0, 1024, 1024);
 
   // Subtle mineral stone depth clouding
@@ -85,20 +85,20 @@ export function generateProceduralTextures(maxAnisotropy = 8): ProceduralTexture
     const r = 48 + rand() * 120;
     const grad = tCol.createRadialGradient(x, y, 0, x, y, r);
     const bright = rand() > 0.5;
-    grad.addColorStop(0, bright ? 'rgba(222,228,234,0.18)' : 'rgba(128,136,146,0.18)');
-    grad.addColorStop(1, 'rgba(173,180,188,0)');
+    grad.addColorStop(0, bright ? 'rgba(230,234,240,0.16)' : 'rgba(148,154,162,0.16)');
+    grad.addColorStop(1, 'rgba(186,192,200,0)');
     tCol.fillStyle = grad;
     tCol.fillRect(x - r, y - r, r * 2, r * 2);
 
     const rGrad = tRgh.createRadialGradient(x, y, 0, x, y, r);
-    rGrad.addColorStop(0, bright ? 'rgba(24,24,24,0.22)' : 'rgba(92,92,92,0.2)');
-    rGrad.addColorStop(1, 'rgba(60,60,60,0)');
+    rGrad.addColorStop(0, bright ? 'rgba(54,54,54,0.18)' : 'rgba(116,116,116,0.18)');
+    rGrad.addColorStop(1, 'rgba(88,88,88,0)');
     tRgh.fillStyle = rGrad;
     tRgh.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
   // Fine high-density terrazzo aggregate flecks
-  const chipColors = ['#ebe8e0', '#8d959f', '#6b737d', '#d8d0c3', '#9e9588', '#535a63', '#f2f4f6'];
+  const chipColors = ['#e8e5de', '#9aa2ac', '#7c848e', '#d6cec2', '#aea69a', '#68707a', '#eff2f5'];
   for (let i = 0; i < 5400; i++) {
     const x = rand() * 1024;
     const y = rand() * 1024;

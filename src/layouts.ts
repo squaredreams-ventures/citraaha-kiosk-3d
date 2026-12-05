@@ -207,9 +207,9 @@ function createCurvedBacklitSign(
 ): THREE.Group {
   const g = new THREE.Group();
   const frameGeo = new THREE.CylinderGeometry(
-    radius + 0.01,
-    radius + 0.01,
-    height + 0.04,
+    radius + 0.024,
+    radius + 0.024,
+    height + 0.044,
     36,
     1,
     true,
@@ -221,8 +221,8 @@ function createCurvedBacklitSign(
   g.add(frame);
 
   const signGeo = new THREE.CylinderGeometry(
-    radius + 0.015,
-    radius + 0.015,
+    radius + 0.03,
+    radius + 0.03,
     height,
     36,
     1,
@@ -242,10 +242,11 @@ function createFlatBacklitSign(
   mats: KioskMaterialPalette
 ): THREE.Group {
   const g = new THREE.Group();
-  const trim = new THREE.Mesh(new THREE.BoxGeometry(width + 0.04, height + 0.04, 0.026), mats.brushedGold);
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(width + 0.04, height + 0.04, 0.036), mats.brushedGold);
+  trim.position.z = 0.018;
   g.add(trim);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mats.signPanel);
-  face.position.z = 0.015;
+  face.position.z = 0.038;
   g.add(face);
   return g;
 }
@@ -615,7 +616,7 @@ function buildCircularPod(
     ringLights: [halo.light],
     upgradedOnlyMeshes,
     cameras: {
-      overview: { position: [3.85, 2.55, 4.45], target: [0, 1.22, 0] },
+      overview: { position: [2.25, 2.48, 5.35], target: [0, 1.38, 0] },
       sightline: { position: [4.8, 2.15, 9.4], target: [0, 1.65, -1.2] },
       customer: { position: [0.95, 1.56, 3.65], target: [0.05, 1.15, 0.05] },
       barista: { position: [0.1, 4.75, 1.75], target: [0, 1.0, 0] },
@@ -631,7 +632,7 @@ function buildCircularPod(
       concourseCam: { position: [4.6, 2.35, 9.2], target: [-0.8, 2.1, -3.5] },
       posPin: [0.22, 1.82, 1.24],
       posCam: { position: [1.35, 1.78, 3.15], target: [0.2, 1.42, 1.15] },
-      fasciaPin: [0, 0.66, 1.62],
+      fasciaPin: [0.68, 0.9, 1.46],
       fasciaCam: { position: [0.85, 1.25, 3.55], target: [0, 0.85, 1.35] },
     }),
   };

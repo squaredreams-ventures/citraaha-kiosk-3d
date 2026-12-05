@@ -1,9 +1,5 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { generateProceduralTextures } from './textures';
 import { createKioskMaterials } from './materials';
 import { createAirportEnvironment, LightingMode } from './environment';
@@ -20,7 +16,8 @@ function init(): void {
   const container = document.getElementById('canvas-container') as HTMLDivElement;
   const hotspotLayer = document.getElementById('hotspot-layer') as HTMLDivElement;
 
-  // 1. WebGLRenderer calibrated for executive architectural presentation
+  // 1. WebGLRenderer calibrated with ACESFilmicToneMapping, balanced exposure (1.0), SRGBColorSpace & native MSAA
+  // (No bloom post-processing washout — crisp natural highlights with zero glare blowout!)
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
     powerPreference: 'high-performance',
@@ -32,15 +29,15 @@ function init(): void {
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.02;
+  renderer.toneMappingExposure = 1.0;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   container.appendChild(renderer.domElement);
 
   const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
 
-  // 2. Scene & Camera
+  // 2. Scene & Camera (Bright airy architectural daylight horizon fog far past kiosk)
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog('#dce8f4', 28, 98);
+  scene.fog = new THREE.Fog('#eef4fa', 36, 110);
 
   const camera = new THREE.PerspectiveCamera(
     42,
@@ -49,24 +46,7 @@ function init(): void {
     180
   );
 
-  // 3. HDR Post-Processing Pipeline (WebGL2 MSAA HalfFloat + Selective Bloom + ACES Output)
-  const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
-    type: THREE.HalfFloatType,
-    samples: renderer.capabilities.isWebGL2 ? 4 : 0,
-  });
-  const composer = new EffectComposer(renderer, rt);
-  composer.addPass(new RenderPass(scene, camera));
-
-  const bloomPass = new UnrealBloomPass(
-    new THREE.Vector2(window.innerWidth, window.innerHeight),
-    0.18,
-    0.34,
-    1.12
-  );
-  composer.addPass(bloomPass);
-  composer.addPass(new OutputPass());
-
-  // 4. Smooth 360° OrbitControls
+  // 3. Smooth 360° OrbitControls
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
@@ -80,12 +60,12 @@ function init(): void {
   controls.autoRotate = false;
   controls.autoRotateSpeed = 0.55;
 
-  // 5. High-Resolution Procedural PBR Textures, MeshPhysicalMaterial Palette & Airport Concourse
+  // 4. Procedural PBR Textures, Natural Daylight Material Palette & Airport Concourse
   const textures = generateProceduralTextures(maxAnisotropy);
   const mats = createKioskMaterials(textures);
   const env = createAirportEnvironment(scene, renderer, mats);
 
-  // 6. Build All 4 10.0 m² Architectural Variations
+  // 5. Build All 4 10.0 m² Architectural Variations
   const animatedDrums: THREE.Object3D[] = [];
   const variations = buildAllKioskVariations(mats, animatedDrums);
   const variationOrder: VariationId[] = ['circular', 'linear', 'wave', 'corner'];
@@ -105,7 +85,6 @@ function init(): void {
   let nightFactor = 0;
   let targetNightFactor = 0;
 
-  // Frame-rate-independent smooth damped camera target (THREE.MathUtils.damp)
   let desiredCamPos: THREE.Vector3 | null = null;
   let desiredTarget: THREE.Vector3 | null = null;
 
@@ -136,7 +115,6 @@ function init(): void {
   const critiqueNext = document.getElementById('critique-next') as HTMLButtonElement;
   const critiqueCompareBtn = document.getElementById('critique-compare') as HTMLButtonElement;
 
-  // Immediately cancel camera damping the instant the user drags to orbit or zoom
   controls.addEventListener('start', () => {
     desiredCamPos = null;
     desiredTarget = null;
@@ -225,9 +203,6 @@ function init(): void {
     }
 
     renderer.shadowMap.needsUpdate = true;
-    bloomPass.strength = upgraded
-      ? THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.18, 0.24, goldenFactor), 0.32, nightFactor)
-      : 0.0;
 
     qualityBtns.forEach((b) => {
       const target = b.dataset.quality === 'upgraded';
@@ -289,7 +264,6 @@ function init(): void {
     }
   }
 
-  // Bind UI Listeners
   variationBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       const id = btn.dataset.variation as VariationId;
@@ -350,7 +324,6 @@ function init(): void {
   critiquePrev.addEventListener('click', () => stepHotspot(-1));
   critiqueNext.addEventListener('click', () => stepHotspot(1));
 
-  // Keyboard Shortcuts: 1–4 layouts, L lighting, B baseline/upgraded, Esc close, O/S/C/P cameras, H Zen Mode
   const lightingCycle: LightingMode[] = ['daylight', 'golden', 'evening'];
   window.addEventListener('keydown', (e) => {
     const key = e.key.toLowerCase();
@@ -391,24 +364,20 @@ function init(): void {
     }
   });
 
-  // Initialize Default Executive Upgraded View (360° Circular Island Pod, 10.0 m², Daylight)
+  // Initialize Default View (360° Circular Island Pod, 10.0 m², Natural Daylight)
   selectVariation('circular', true);
   setQualityMode(true);
   env.setLightingState(0, 0);
   renderer.shadowMap.needsUpdate = true;
 
-  // Responsive Resize Handler
   window.addEventListener('resize', () => {
     const w = window.innerWidth;
     const h = window.innerHeight;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
-    composer.setSize(w, h);
-    bloomPass.resolution.set(w, h);
   });
 
-  // Main Animation Loop
   const clock = new THREE.Clock();
   const projVec = new THREE.Vector3();
 
@@ -417,7 +386,6 @@ function init(): void {
     const dt = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.getElapsedTime();
 
-    // Smooth frame-rate-independent camera damping (THREE.MathUtils.damp)
     if (desiredCamPos && desiredTarget) {
       const lambda = 5.8;
       camera.position.x = THREE.MathUtils.damp(camera.position.x, desiredCamPos.x, lambda, dt);
@@ -439,7 +407,6 @@ function init(): void {
       }
     }
 
-    // Smooth Daylight <-> Golden Hour <-> Evening lighting interpolation
     const gDiff = targetGoldenFactor - goldenFactor;
     const nDiff = targetNightFactor - nightFactor;
     if (Math.abs(gDiff) > 0.001 || Math.abs(nDiff) > 0.001) {
@@ -449,41 +416,31 @@ function init(): void {
       env.setLightingState(goldenFactor, nightFactor);
       renderer.shadowMap.needsUpdate = true;
 
+      // Balanced toneMappingExposure strictly in 0.98–1.05 range across all moods
       renderer.toneMappingExposure = THREE.MathUtils.lerp(
-        THREE.MathUtils.lerp(1.02, 1.05, goldenFactor),
-        1.1,
+        THREE.MathUtils.lerp(1.0, 0.98, goldenFactor),
+        1.04,
         nightFactor
       );
-      if (isUpgraded) {
-        bloomPass.strength = THREE.MathUtils.lerp(
-          THREE.MathUtils.lerp(0.18, 0.24, goldenFactor),
-          0.32,
-          nightFactor
-        );
-      }
     }
 
-    // Overhead citrus ring light pool
+    // Very gentle overhead citrus ring fill (0.35 in Daylight so zero glare blowout on juicers!)
     const activeVar = variations[activeId];
-    const warmBoost = Math.max(goldenFactor * 0.55, nightFactor);
     const baseRingPower = isUpgraded
-      ? THREE.MathUtils.lerp(4.8, 7.6, warmBoost)
-      : THREE.MathUtils.lerp(2.0, 3.4, warmBoost);
+      ? THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.35, 0.65, goldenFactor), 1.6, nightFactor)
+      : 0.2;
     for (const rl of activeVar.ringLights) {
       rl.intensity = baseRingPower;
     }
 
-    // Gentle live rotation of twin commercial orange juicer drums
     for (let i = 0; i < animatedDrums.length; i++) {
       animatedDrums[i].rotation.z += dt * (i % 2 === 0 ? 1.15 : -1.15);
     }
 
     env.update(dt, elapsed);
-
     controls.update();
-    composer.render();
+    renderer.render(scene, camera);
 
-    // Project 6 Numbered 3D Upgrade Hotspots smoothly into viewport space
     if (hotspotsVisible && !zenMode) {
       const w = window.innerWidth;
       const h = window.innerHeight;
