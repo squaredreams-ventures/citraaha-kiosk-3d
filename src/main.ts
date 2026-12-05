@@ -48,9 +48,9 @@ function init(): void {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   container.appendChild(renderer.domElement);
 
-  // 2. Scene & Camera (push fog far out so the kiosk has zero pale haze)
+  // 2. Scene & Camera (ZERO fog — razor-sharp architectural clarity!)
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog('#cad4df', 34, 98);
+  scene.fog = null;
 
   const camera = new THREE.PerspectiveCamera(
     42,
@@ -59,7 +59,7 @@ function init(): void {
     165
   );
 
-  // 3. HDR Post-Processing Pipeline (MSAA HalfFloat + Selective Optical Bloom + ACES Output)
+  // 3. HDR Post-Processing Pipeline (MSAA HalfFloat + Tight Glare-Free Optical Bloom + ACES Output)
   const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
     type: THREE.HalfFloatType,
     samples: renderer.capabilities.isWebGL2 ? 4 : 0,
@@ -70,9 +70,9 @@ function init(): void {
 
   const bloomPass = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight),
-    0.28, // selective bloom strength (scaled smoothly per lighting mode)
-    0.55, // halo radius
-    0.96  // threshold > 0.95 so only true emissive lights & HDR speculars bloom
+    0.14, // subtle crisp glow — zero milky haze or glare
+    0.3,  // tight radius
+    1.18  // high threshold: only luminous LED edges & citrus diffuser gently bloom
   );
   composer.addPass(bloomPass);
 
@@ -417,24 +417,24 @@ function init(): void {
       // Update shadow map cleanly as sun angle shifts for Golden Hour
       renderer.shadowMap.needsUpdate = true;
 
-      // Dynamic presentation exposure & optical bloom per mood
+      // Dynamic presentation exposure & glare-free optical bloom per mood
       renderer.toneMappingExposure = THREE.MathUtils.lerp(
-        THREE.MathUtils.lerp(1.02, 1.06, goldenFactor),
-        1.14,
+        THREE.MathUtils.lerp(1.0, 1.03, goldenFactor),
+        1.08,
         nightFactor
       );
       bloomPass.strength = THREE.MathUtils.lerp(
-        THREE.MathUtils.lerp(0.28, 0.4, goldenFactor),
-        0.54,
+        THREE.MathUtils.lerp(0.14, 0.2, goldenFactor),
+        0.26,
         nightFactor
       );
     }
 
     // Subtle breathing glow on active overhead citrus ring light(s)
     const activeVar = variations[activeId];
-    const warmBoost = Math.max(goldenFactor * 0.6, nightFactor);
-    const baseRingPower = THREE.MathUtils.lerp(6.8, 12.5, warmBoost);
-    const pulse = 1 + Math.sin(elapsed * 1.4) * 0.035;
+    const warmBoost = Math.max(goldenFactor * 0.55, nightFactor);
+    const baseRingPower = THREE.MathUtils.lerp(4.2, 6.8, warmBoost);
+    const pulse = 1 + Math.sin(elapsed * 1.4) * 0.03;
     for (const rl of activeVar.ringLights) {
       rl.intensity = baseRingPower * pulse;
     }

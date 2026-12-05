@@ -62,42 +62,42 @@ export interface ProceduralTextureSet {
 export function generateProceduralTextures(): ProceduralTextureSet {
   const rand = mulberry32(202604);
 
-  // 1. Terrazzo Airport Floor (High-Contrast Polished Architectural Grey + Roughness)
+  // 1. Terrazzo Airport Floor (Dulled Honed Architectural Charcoal-Grey Stone — Zero Glare)
   const [tColCanvas, tCol] = createCanvas(1024, 1024);
   const [tRghCanvas, tRgh] = createCanvas(1024, 1024);
 
-  tCol.fillStyle = '#a9b0b8';
+  tCol.fillStyle = '#5c626a';
   tCol.fillRect(0, 0, 1024, 1024);
-  tRgh.fillStyle = '#303030'; // crisp glossy polished terrazzo
+  tRgh.fillStyle = '#787878'; // honed satin stone (~0.47 roughness, subtle sheen, zero harsh glare)
   tRgh.fillRect(0, 0, 1024, 1024);
 
-  // Subtle architectural stone clouding & depth
+  // Subtle architectural stone tonal variation
   for (let i = 0; i < 180; i++) {
     const x = rand() * 1024;
     const y = rand() * 1024;
     const r = 45 + rand() * 130;
     const grad = tCol.createRadialGradient(x, y, 0, x, y, r);
     const bright = rand() > 0.5;
-    grad.addColorStop(0, bright ? 'rgba(218,224,230,0.2)' : 'rgba(118,125,134,0.22)');
-    grad.addColorStop(1, 'rgba(169,176,184,0)');
+    grad.addColorStop(0, bright ? 'rgba(130,138,146,0.16)' : 'rgba(56,60,66,0.2)');
+    grad.addColorStop(1, 'rgba(92,98,106,0)');
     tCol.fillStyle = grad;
     tCol.fillRect(x - r, y - r, r * 2, r * 2);
 
     const rGrad = tRgh.createRadialGradient(x, y, 0, x, y, r);
-    rGrad.addColorStop(0, bright ? 'rgba(22,22,22,0.25)' : 'rgba(80,80,80,0.24)');
-    rGrad.addColorStop(1, 'rgba(48,48,48,0)');
+    rGrad.addColorStop(0, bright ? 'rgba(90,90,90,0.2)' : 'rgba(145,145,145,0.2)');
+    rGrad.addColorStop(1, 'rgba(120,120,120,0)');
     tRgh.fillStyle = rGrad;
     tRgh.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
-  // Crisp mineral terrazzo aggregate chips
-  const chipColors = ['#e2dfd8', '#8d949e', '#6f7680', '#d2c9bc', '#9e968c', '#585f68', '#edf0f2'];
+  // Refined mineral terrazzo aggregate chips
+  const chipColors = ['#8c929a', '#6e747c', '#4b5058', '#9c968d', '#7a746c', '#3c4148', '#a6acb4'];
   for (let i = 0; i < 4200; i++) {
     const x = rand() * 1024;
     const y = rand() * 1024;
-    const sz = 1.2 + rand() * 4.8;
+    const sz = 1.2 + rand() * 4.5;
     tCol.fillStyle = chipColors[Math.floor(rand() * chipColors.length)];
-    tCol.globalAlpha = 0.42 + rand() * 0.48;
+    tCol.globalAlpha = 0.36 + rand() * 0.4;
     tCol.beginPath();
     tCol.moveTo(x, y);
     tCol.lineTo(x + sz, y + (rand() - 0.5) * sz);
@@ -107,10 +107,10 @@ export function generateProceduralTextures(): ProceduralTextureSet {
   }
   tCol.globalAlpha = 1;
 
-  // Architectural terrazzo brass/grout expansion joints
-  tCol.strokeStyle = 'rgba(84, 90, 98, 0.52)';
+  // Architectural terrazzo slab joints
+  tCol.strokeStyle = 'rgba(42, 46, 52, 0.55)';
   tCol.lineWidth = 2.5;
-  tRgh.strokeStyle = '#a8a8a8';
+  tRgh.strokeStyle = '#b4b4b4';
   tRgh.lineWidth = 3;
   for (const pos of [0, 512]) {
     tCol.beginPath();

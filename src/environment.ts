@@ -137,9 +137,9 @@ function createProceduralEnvMap(
   pmrem.compileEquirectangularShader();
   const envScene = new THREE.Scene();
 
-  // Dark-to-mid architectural interior dome so metals & glass have true dark/bright reflection contrast!
+  // Subdued dark-neutral architectural enclosure so metals have clean contrast with ZERO harsh white glare
   const domeColor =
-    mode === 'evening' ? '#070b16' : mode === 'golden' ? '#252938' : '#3a4654';
+    mode === 'evening' ? '#070a12' : mode === 'golden' ? '#181a22' : '#1f252e';
   envScene.add(
     new THREE.Mesh(
       new THREE.SphereGeometry(30, 24, 16),
@@ -147,64 +147,36 @@ function createProceduralEnvMap(
     )
   );
 
-  // High-intensity HDR vertical curtain-wall window light strips (separated by dark mullions!)
-  const winBaseColor =
+  // Soft, muted curtain-wall sky tone (controlled luminance, zero blinding glare blobs)
+  const winCol =
     mode === 'evening'
-      ? new THREE.Color('#274372').multiplyScalar(1.8)
+      ? new THREE.Color('#1a2a46').multiplyScalar(0.85)
       : mode === 'golden'
-        ? new THREE.Color('#ffb56b').multiplyScalar(4.8)
-        : new THREE.Color('#eef6ff').multiplyScalar(4.5);
+        ? new THREE.Color('#c88a56').multiplyScalar(1.35)
+        : new THREE.Color('#8ea5bc').multiplyScalar(1.25);
 
-  const winMat = new THREE.MeshBasicMaterial({ color: winBaseColor, side: THREE.DoubleSide });
-  for (let i = -3; i <= 3; i++) {
-    const strip = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 13), winMat);
-    strip.position.set(i * 4.4, 5.5, -16);
+  const winMat = new THREE.MeshBasicMaterial({ color: winCol, side: THREE.DoubleSide });
+  for (let i = -2; i <= 2; i++) {
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 10), winMat);
+    strip.position.set(i * 5.2, 5.2, -16);
     envScene.add(strip);
   }
 
-  // Secondary side sky fill panel (cool contrast reflection)
-  const sideColor =
-    mode === 'evening'
-      ? new THREE.Color('#1c2a44').multiplyScalar(1.2)
-      : mode === 'golden'
-        ? new THREE.Color('#80a4dc').multiplyScalar(1.9)
-        : new THREE.Color('#c8dff8').multiplyScalar(2.1);
-  const sideCard = new THREE.Mesh(
-    new THREE.PlaneGeometry(24, 10),
-    new THREE.MeshBasicMaterial({ color: sideColor, side: THREE.DoubleSide })
-  );
-  sideCard.rotation.y = Math.PI / 2;
-  sideCard.position.set(17, 5, 2);
-  envScene.add(sideCard);
-
-  // Overhead luminous warm citrus ring reflection disc (makes brushed gold & glass sparkle!)
+  // Soft warm overhead pool reflection matching the citrus halo & ceiling focus spots
   const warmRingColor =
     mode === 'evening'
-      ? new THREE.Color('#ffaa38').multiplyScalar(4.8)
-      : new THREE.Color('#ffbe52').multiplyScalar(3.4);
+      ? new THREE.Color('#e08e32').multiplyScalar(1.8)
+      : new THREE.Color('#e6b064').multiplyScalar(1.55);
   const warmCard = new THREE.Mesh(
-    new THREE.RingGeometry(2.6, 5.4, 32),
+    new THREE.RingGeometry(2.4, 4.8, 32),
     new THREE.MeshBasicMaterial({ color: warmRingColor, side: THREE.DoubleSide })
   );
   warmCard.rotation.x = Math.PI / 2;
   warmCard.position.set(0, 10.5, 0);
   envScene.add(warmCard);
 
-  // Linear ceiling architectural light ribs
-  const ribCol =
-    mode === 'evening'
-      ? new THREE.Color('#ffd392').multiplyScalar(2.4)
-      : new THREE.Color('#ffffff').multiplyScalar(2.2);
-  const ribMat = new THREE.MeshBasicMaterial({ color: ribCol, side: THREE.DoubleSide });
-  for (const rz of [-7, 0, 7]) {
-    const rib = new THREE.Mesh(new THREE.PlaneGeometry(24, 0.8), ribMat);
-    rib.rotation.x = Math.PI / 2;
-    rib.position.set(0, 13.5, rz);
-    envScene.add(rib);
-  }
-
-  // Ground reflection bounce (rich architectural stone dark-mid tone)
-  const floorCol = mode === 'evening' ? '#121014' : mode === 'golden' ? '#4a3d34' : '#58606a';
+  // Dark slate floor bounce
+  const floorCol = mode === 'evening' ? '#0c0d10' : '#252930';
   const floorCard = new THREE.Mesh(
     new THREE.PlaneGeometry(40, 40),
     new THREE.MeshBasicMaterial({ color: floorCol, side: THREE.DoubleSide })
@@ -213,7 +185,7 @@ function createProceduralEnvMap(
   floorCard.position.y = -3;
   envScene.add(floorCard);
 
-  const rt = pmrem.fromScene(envScene, 0.035);
+  const rt = pmrem.fromScene(envScene, 0.05);
   pmrem.dispose();
   return rt.texture;
 }
@@ -295,9 +267,9 @@ export function createAirportEnvironment(
     group.add(m);
   }
 
-  // Tall circular white-grey terminal structural columns inside the curtain wall
+  // Tall circular muted architectural terminal columns inside the curtain wall
   const colGeo = new THREE.CylinderGeometry(0.36, 0.36, wallHeight, 24);
-  const colMat = new THREE.MeshStandardMaterial({ color: '#e2e5e9', roughness: 0.55, metalness: 0.08 });
+  const colMat = new THREE.MeshStandardMaterial({ color: '#464d56', roughness: 0.78, metalness: 0.05 });
   for (const cx of [-15.6, -5.2, 5.2, 15.6]) {
     const col = new THREE.Mesh(colGeo, colMat);
     col.position.set(cx, wallHeight / 2, wallZ + 1.15);
@@ -306,29 +278,29 @@ export function createAirportEnvironment(
     group.add(col);
   }
 
-  // Far right concourse architectural wall & departure sign band
+  // Far right concourse architectural wall (subdued dark architectural slate)
   const rightWall = new THREE.Mesh(
     new THREE.BoxGeometry(0.4, wallHeight, 32),
-    new THREE.MeshStandardMaterial({ color: '#dde0e5', roughness: 0.72 })
+    new THREE.MeshStandardMaterial({ color: '#3b414a', roughness: 0.85 })
   );
   rightWall.position.set(24, wallHeight / 2, 2);
   group.add(rightWall);
 
-  // 3. Vaulted / Ribbed High Airport Ceiling & Linear Recessed Light Bays
+  // 3. Vaulted / Ribbed High Airport Ceiling & Subtle Dimmed Linear Light Bays
   const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(58, 42), mats.ceilingPlaster);
   ceiling.rotation.x = Math.PI / 2;
   ceiling.position.y = wallHeight;
   group.add(ceiling);
 
   const ceilingLightMat = new THREE.MeshStandardMaterial({
-    color: '#ffffff',
-    emissive: '#fff4df',
-    emissiveIntensity: 0.9,
-    roughness: 0.3,
+    color: '#9aa4b2',
+    emissive: '#8d99a8',
+    emissiveIntensity: 0.25,
+    roughness: 0.5,
   });
 
   const beamGeo = new THREE.BoxGeometry(56, 0.42, 0.28);
-  const stripGeo = new THREE.BoxGeometry(44, 0.06, 0.36);
+  const stripGeo = new THREE.BoxGeometry(44, 0.06, 0.32);
   for (let bz = -10; bz <= 12; bz += 4.4) {
     const beam = new THREE.Mesh(beamGeo, mats.mullionSteel);
     beam.position.set(0, wallHeight - 0.22, bz);
@@ -339,15 +311,15 @@ export function createAirportEnvironment(
     group.add(strip);
   }
 
-  // 4. Exterior Tarmac Apron, Jetbridge & Parked Commercial Aircraft outside Curtain Wall
-  const tarmacMat = new THREE.MeshStandardMaterial({ color: '#b7bcc3', roughness: 0.9, metalness: 0.02 });
+  // 4. Exterior Dulled Tarmac Apron, Jetbridge & Parked Commercial Aircraft outside Curtain Wall
+  const tarmacMat = new THREE.MeshStandardMaterial({ color: '#414750', roughness: 0.94, metalness: 0.02 });
   const tarmac = new THREE.Mesh(new THREE.PlaneGeometry(130, 80), tarmacMat);
   tarmac.rotation.x = -Math.PI / 2;
   tarmac.position.set(0, -0.05, -52);
   group.add(tarmac);
 
-  // Yellow taxiway guidance stripes
-  const stripeMat = new THREE.MeshStandardMaterial({ color: '#dfb144', roughness: 0.7 });
+  // Subdued taxiway guidance stripes
+  const stripeMat = new THREE.MeshStandardMaterial({ color: '#7a6838', roughness: 0.85 });
   for (const sx of [-18, 8]) {
     const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 36), stripeMat);
     stripe.rotation.x = -Math.PI / 2;
@@ -355,38 +327,38 @@ export function createAirportEnvironment(
     group.add(stripe);
   }
 
-  // Exterior runway/apron amber beacon lights (glow vividly in evening mode!)
+  // Exterior runway/apron amber beacon lights
   const beaconMat = new THREE.MeshStandardMaterial({
     color: '#ffcf70',
-    emissive: '#ffaa28',
-    emissiveIntensity: 0.3,
+    emissive: '#ff9d28',
+    emissiveIntensity: 0.6,
   });
   for (let bx = -32; bx <= 32; bx += 8) {
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), beaconMat);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), beaconMat);
     b.position.set(bx, 0.16, -24);
     group.add(b);
   }
 
-  // Distant terminal concourse & jetbridge
+  // Distant terminal concourse & jetbridge (dulled silhouette)
   const distantPier = new THREE.Mesh(
     new THREE.BoxGeometry(36, 7.5, 6),
-    new THREE.MeshStandardMaterial({ color: '#cfd6de', roughness: 0.7 })
+    new THREE.MeshStandardMaterial({ color: '#454c56', roughness: 0.85 })
   );
   distantPier.position.set(16, 3.75, -36);
   group.add(distantPier);
 
   const jetbridge = new THREE.Mesh(
     new THREE.BoxGeometry(10, 2.4, 2.2),
-    new THREE.MeshStandardMaterial({ color: '#d7dce2', roughness: 0.55 })
+    new THREE.MeshStandardMaterial({ color: '#4c535d', roughness: 0.78 })
   );
   jetbridge.position.set(2, 4.1, -28);
   jetbridge.rotation.y = 0.28;
   group.add(jetbridge);
 
-  // Two sleek commercial aircraft parked on the apron
-  const planeWhite = new THREE.MeshStandardMaterial({ color: '#f3f5f8', roughness: 0.28, metalness: 0.22 });
-  const planeTail = new THREE.MeshStandardMaterial({ color: '#39577d', roughness: 0.35, metalness: 0.2 });
-  const planeDark = new THREE.MeshStandardMaterial({ color: '#4c5460', roughness: 0.45, metalness: 0.5 });
+  // Two subdued commercial aircraft parked on the exterior apron
+  const planeWhite = new THREE.MeshStandardMaterial({ color: '#7d8590', roughness: 0.52, metalness: 0.15 });
+  const planeTail = new THREE.MeshStandardMaterial({ color: '#2b3d57', roughness: 0.55, metalness: 0.15 });
+  const planeDark = new THREE.MeshStandardMaterial({ color: '#2f343c', roughness: 0.6, metalness: 0.4 });
 
   const plane1 = createAircraft(planeWhite, planeTail, planeDark);
   plane1.position.set(-7, 0, -27);
@@ -425,77 +397,140 @@ export function createAirportEnvironment(
     });
   });
 
-  // 6. High-Contrast Architectural Lighting Rig (Daylight / Golden Hour / Evening)
-  // Keep hemisphere fill deliberately subdued so shadows stay rich & sculptural!
-  const hemiLight = new THREE.HemisphereLight('#d6e8ff', '#6a5d52', 0.52);
+  // 6. Museum-Grade Architectural Lighting Rig (Above 25 ft / 7.62m+):
+  //    - Subdued dulled environment fill (zero flat washout, zero glare)
+  //    - 1 Primary Key Light (SpotLight at ~27.5 ft / 8.4m)
+  //    - 4 Focused Architectural Spotlights (at ~26–27 ft / 8.0–8.3m) with sleek ceiling housings
+  const hemiLight = new THREE.HemisphereLight('#7b8fa6', '#2a2420', 0.28);
   group.add(hemiLight);
 
-  // Primary raking sunlight key streaming diagonally through the tall glass curtain wall
-  const sunLight = new THREE.DirectionalLight('#fff0d6', 3.45);
-  sunLight.position.set(-12, 11.5, -10);
-  sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(2048, 2048);
-  sunLight.shadow.camera.near = 2;
-  sunLight.shadow.camera.far = 42;
-  const d = 10.5;
-  sunLight.shadow.camera.left = -d;
-  sunLight.shadow.camera.right = d;
-  sunLight.shadow.camera.top = d;
-  sunLight.shadow.camera.bottom = -d;
-  sunLight.shadow.bias = -0.00035;
-  sunLight.shadow.normalBias = 0.022;
-  sunLight.shadow.radius = 2.5;
-  group.add(sunLight);
+  const fixtureMat = new THREE.MeshStandardMaterial({ color: '#1b1e24', roughness: 0.45, metalness: 0.65 });
+  const lensMat = new THREE.MeshBasicMaterial({ color: '#fff3d6' });
 
-  // Subtle cool architectural rim/fill from the concourse side for warm-vs-cool depth
-  const fillLight = new THREE.DirectionalLight('#9ec4f5', 0.62);
-  fillLight.position.set(11, 8, 12);
-  group.add(fillLight);
+  const createHighCeilingSpot = (
+    pos: [number, number, number],
+    targetPos: [number, number, number],
+    color: string,
+    intensity: number,
+    angle: number,
+    penumbra: number,
+    castShadow = false
+  ): THREE.SpotLight => {
+    const spot = new THREE.SpotLight(color, intensity, 28, angle, penumbra, 2);
+    spot.position.set(...pos);
+    spot.target.position.set(...targetPos);
+    if (castShadow) {
+      spot.castShadow = true;
+      spot.shadow.mapSize.set(2048, 2048);
+      spot.shadow.camera.near = 3.5;
+      spot.shadow.camera.far = 22;
+      spot.shadow.bias = -0.0003;
+      spot.shadow.normalBias = 0.02;
+      spot.shadow.radius = 2.4;
+    }
+    group.add(spot);
+    group.add(spot.target);
 
-  // Warm ambient golden glow radiating from the kiosk core & under-counter coves
-  const kioskWarmBounce = new THREE.PointLight('#ff9d32', 2.8, 14, 1.6);
-  kioskWarmBounce.position.set(0, 1.35, 0.8);
-  group.add(kioskWarmBounce);
+    // Subtle matte-black architectural ceiling track-spot fixture mounted at 26–28 ft
+    const fixture = new THREE.Group();
+    fixture.position.set(...pos);
+    fixture.lookAt(...targetPos);
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.32, 14).rotateX(Math.PI / 2), fixtureMat);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.105, 14), lensMat);
+    lens.position.z = 0.165;
+    fixture.add(can, lens);
+    group.add(fixture);
 
-  // Dedicated warm front-fascia spotlight grazing the backlit citraaha: signage & oak deck
-  const frontAccent = new THREE.PointLight('#ffb04d', 1.8, 9, 1.8);
-  frontAccent.position.set(0, 0.72, 2.85);
-  group.add(frontAccent);
+    // Suspension stem up to ceiling (y = 10.4m)
+    const stemLen = Math.max(0.2, 10.4 - pos[1]);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, stemLen, 8), fixtureMat);
+    stem.position.set(pos[0], pos[1] + stemLen / 2, pos[2]);
+    group.add(stem);
+
+    return spot;
+  };
+
+  // PRIMARY KEY LIGHT (~27.5 ft / 8.4m high — primary sculptural shadow-casting key)
+  const keyLight = createHighCeilingSpot(
+    [-4.8, 8.4, 5.8],
+    [0, 1.0, 0],
+    '#fff2dc',
+    185,
+    Math.PI / 5.2,
+    0.58,
+    true
+  );
+
+  // FOCUS LIGHT 1 (~27.2 ft / 8.3m): Central Live Juicing Core & Stacked Valencia Oranges
+  const focusJuicers = createHighCeilingSpot(
+    [0.2, 8.3, 1.2],
+    [0, 1.25, 0.1],
+    '#fff4e2',
+    120,
+    Math.PI / 8.5,
+    0.65,
+    false
+  );
+
+  // FOCUS LIGHT 2 (~26.2 ft / 8.0m): Front Curved Counter, citraaha: Signage & Honey-Oak Deck
+  const focusFront = createHighCeilingSpot(
+    [1.8, 8.0, 4.8],
+    [0, 0.72, 2.0],
+    '#ffe8c4',
+    115,
+    Math.PI / 8.0,
+    0.62,
+    false
+  );
+
+  // FOCUS LIGHT 3 (~26.6 ft / 8.1m): Double-Sided Edge-Lit Woven Jute Icon Sculpture on Glass Shell
+  const focusJute = createHighCeilingSpot(
+    [-0.9, 8.1, 1.6],
+    [0, 1.9, -2.75],
+    '#ffe9c8',
+    130,
+    Math.PI / 8.5,
+    0.62,
+    false
+  );
+
+  // FOCUS LIGHT 4 (~26.9 ft / 8.2m): Rear Counter, Brushed Gold Rails & Grab-and-Go Bottles Rim
+  const focusRim = createHighCeilingSpot(
+    [4.6, 8.2, -3.6],
+    [0.7, 1.15, -0.3],
+    '#ffeed6',
+    110,
+    Math.PI / 7.5,
+    0.68,
+    false
+  );
 
   scene.add(group);
 
-  // Color endpoints for smooth Daylight <-> Golden Hour <-> Evening interpolation
-  const dayTop = new THREE.Color('#5a98d4');
-  const goldTop = new THREE.Color('#28426e');
-  const nightTop = new THREE.Color('#050914');
+  // Dulled exterior sky colors so the exterior backdrop frames without glaring or competing
+  const dayTop = new THREE.Color('#27384d');
+  const goldTop = new THREE.Color('#1d2740');
+  const nightTop = new THREE.Color('#04070f');
 
-  const dayHorizon = new THREE.Color('#dbe8f5');
-  const goldHorizon = new THREE.Color('#f7a45c');
-  const nightHorizon = new THREE.Color('#131e36');
+  const dayHorizon = new THREE.Color('#5a6b7d');
+  const goldHorizon = new THREE.Color('#8f5d3e');
+  const nightHorizon = new THREE.Color('#0d1629');
 
-  const dayGround = new THREE.Color('#9ea7b2');
-  const goldGround = new THREE.Color('#5a493e');
-  const nightGround = new THREE.Color('#0c111c');
+  const dayGround = new THREE.Color('#343a42');
+  const goldGround = new THREE.Color('#2d2520');
+  const nightGround = new THREE.Color('#090d16');
 
-  const dayFog = new THREE.Color('#cad4df');
-  const goldFog = new THREE.Color('#8c6a58');
-  const nightFog = new THREE.Color('#0a101c');
+  const dayHemiSky = new THREE.Color('#7b8fa6');
+  const goldHemiSky = new THREE.Color('#6b7a96');
+  const nightHemiSky = new THREE.Color('#1c2a42');
 
-  const dayHemiSky = new THREE.Color('#d6e8ff');
-  const goldHemiSky = new THREE.Color('#7fa0d4');
-  const nightHemiSky = new THREE.Color('#24385c');
+  const dayHemiGnd = new THREE.Color('#2a2420');
+  const goldHemiGnd = new THREE.Color('#2b1e16');
+  const nightHemiGnd = new THREE.Color('#140f0a');
 
-  const dayHemiGnd = new THREE.Color('#6a5d52');
-  const goldHemiGnd = new THREE.Color('#4d3524');
-  const nightHemiGnd = new THREE.Color('#241810');
-
-  const daySunCol = new THREE.Color('#fff0d6');
-  const goldSunCol = new THREE.Color('#ff9a3d');
-  const nightSunCol = new THREE.Color('#3b609e');
-
-  const daySunPos = new THREE.Vector3(-12, 11.5, -10);
-  const goldSunPos = new THREE.Vector3(-16, 6.2, -11);
-  const nightSunPos = new THREE.Vector3(-10, 13, -12);
+  const dayKeyCol = new THREE.Color('#fff2dc');
+  const goldKeyCol = new THREE.Color('#ffb86c');
+  const nightKeyCol = new THREE.Color('#ffe0b0');
 
   let activeEnvMode: LightingMode = 'daylight';
 
@@ -508,41 +543,30 @@ export function createAirportEnvironment(
     skyUniforms.uHorizonColor.value.copy(dayHorizon).lerp(goldHorizon, g).lerp(nightHorizon, n);
     skyUniforms.uGroundColor.value.copy(dayGround).lerp(goldGround, g).lerp(nightGround, n);
 
-    if (scene.fog instanceof THREE.Fog) {
-      scene.fog.color.copy(dayFog).lerp(goldFog, g).lerp(nightFog, n);
-    }
-
     hemiLight.color.copy(dayHemiSky).lerp(goldHemiSky, g).lerp(nightHemiSky, n);
     hemiLight.groundColor.copy(dayHemiGnd).lerp(goldHemiGnd, g).lerp(nightHemiGnd, n);
     hemiLight.intensity = THREE.MathUtils.lerp(
-      THREE.MathUtils.lerp(0.52, 0.44, g),
-      0.26,
+      THREE.MathUtils.lerp(0.28, 0.22, g),
+      0.13,
       n
     );
 
-    sunLight.color.copy(daySunCol).lerp(goldSunCol, g).lerp(nightSunCol, n);
-    sunLight.intensity = THREE.MathUtils.lerp(
-      THREE.MathUtils.lerp(3.45, 3.85, g),
-      0.38,
-      n
-    );
-    sunLight.position.copy(daySunPos).lerp(goldSunPos, g).lerp(nightSunPos, n);
+    // Key & 4 Focus Spotlights stay crisp & commanding across all 3 moods, shifting warmer in Golden/Evening
+    keyLight.color.copy(dayKeyCol).lerp(goldKeyCol, g).lerp(nightKeyCol, n);
+    keyLight.intensity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(185, 200, g), 135, n);
 
-    fillLight.intensity = THREE.MathUtils.lerp(
-      THREE.MathUtils.lerp(0.62, 0.45, g),
-      0.22,
-      n
-    );
-    kioskWarmBounce.intensity = THREE.MathUtils.lerp(2.8, 5.4, warmBoost);
-    frontAccent.intensity = THREE.MathUtils.lerp(1.8, 3.8, warmBoost);
+    focusJuicers.intensity = THREE.MathUtils.lerp(120, 145, warmBoost);
+    focusFront.intensity = THREE.MathUtils.lerp(115, 130, warmBoost);
+    focusJute.intensity = THREE.MathUtils.lerp(130, 155, warmBoost);
+    focusRim.intensity = THREE.MathUtils.lerp(110, 130, warmBoost);
 
-    ceilingLightMat.emissiveIntensity = THREE.MathUtils.lerp(0.65, 1.85, warmBoost);
-    ceilingLightMat.emissive.lerpColors(new THREE.Color('#fff5e0'), new THREE.Color('#ffc470'), warmBoost);
-    beaconMat.emissiveIntensity = THREE.MathUtils.lerp(0.3, 5.5, warmBoost);
+    ceilingLightMat.emissiveIntensity = THREE.MathUtils.lerp(0.22, 0.45, warmBoost);
+    ceilingLightMat.emissive.lerpColors(new THREE.Color('#788392'), new THREE.Color('#8a6b46'), warmBoost);
+    beaconMat.emissiveIntensity = THREE.MathUtils.lerp(0.5, 3.2, warmBoost);
 
-    const dayTarmac = new THREE.Color('#8e959e');
-    const goldTarmac = new THREE.Color('#6b5e58');
-    const nightTarmac = new THREE.Color('#141b26');
+    const dayTarmac = new THREE.Color('#3c424a');
+    const goldTarmac = new THREE.Color('#382f2b');
+    const nightTarmac = new THREE.Color('#0f141e');
     tarmacMat.color.copy(dayTarmac).lerp(goldTarmac, g).lerp(nightTarmac, n);
 
     const desiredMode: LightingMode = n > 0.5 ? 'evening' : g > 0.5 ? 'golden' : 'daylight';
