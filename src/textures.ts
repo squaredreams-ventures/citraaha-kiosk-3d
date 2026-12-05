@@ -55,47 +55,49 @@ export interface ProceduralTextureSet {
   bottleLabelTexture: THREE.CanvasTexture;
   juteColor: THREE.CanvasTexture;
   juteBump: THREE.CanvasTexture;
+  floorGlowRing: THREE.CanvasTexture;
+  floorContactAO: THREE.CanvasTexture;
 }
 
 export function generateProceduralTextures(): ProceduralTextureSet {
   const rand = mulberry32(202604);
 
-  // 1. Terrazzo Airport Floor (Color + Roughness)
+  // 1. Terrazzo Airport Floor (High-Contrast Polished Architectural Grey + Roughness)
   const [tColCanvas, tCol] = createCanvas(1024, 1024);
   const [tRghCanvas, tRgh] = createCanvas(1024, 1024);
 
-  tCol.fillStyle = '#d4d7dc';
+  tCol.fillStyle = '#a9b0b8';
   tCol.fillRect(0, 0, 1024, 1024);
-  tRgh.fillStyle = '#404040'; // polished ~0.25 roughness
+  tRgh.fillStyle = '#303030'; // crisp glossy polished terrazzo
   tRgh.fillRect(0, 0, 1024, 1024);
 
-  // Soft concrete tonal clouding
+  // Subtle architectural stone clouding & depth
   for (let i = 0; i < 180; i++) {
     const x = rand() * 1024;
     const y = rand() * 1024;
     const r = 45 + rand() * 130;
     const grad = tCol.createRadialGradient(x, y, 0, x, y, r);
     const bright = rand() > 0.5;
-    grad.addColorStop(0, bright ? 'rgba(242,244,247,0.16)' : 'rgba(170,176,184,0.15)');
-    grad.addColorStop(1, 'rgba(212,215,220,0)');
+    grad.addColorStop(0, bright ? 'rgba(218,224,230,0.2)' : 'rgba(118,125,134,0.22)');
+    grad.addColorStop(1, 'rgba(169,176,184,0)');
     tCol.fillStyle = grad;
     tCol.fillRect(x - r, y - r, r * 2, r * 2);
 
     const rGrad = tRgh.createRadialGradient(x, y, 0, x, y, r);
-    rGrad.addColorStop(0, bright ? 'rgba(35,35,35,0.2)' : 'rgba(90,90,90,0.2)');
-    rGrad.addColorStop(1, 'rgba(64,64,64,0)');
+    rGrad.addColorStop(0, bright ? 'rgba(22,22,22,0.25)' : 'rgba(80,80,80,0.24)');
+    rGrad.addColorStop(1, 'rgba(48,48,48,0)');
     tRgh.fillStyle = rGrad;
     tRgh.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
-  // Fine mineral terrazzo chips
-  const chipColors = ['#eceae4', '#b4b8be', '#999ea6', '#dfd8cc', '#c4bbb0', '#858b94', '#f4f2ee'];
-  for (let i = 0; i < 3600; i++) {
+  // Crisp mineral terrazzo aggregate chips
+  const chipColors = ['#e2dfd8', '#8d949e', '#6f7680', '#d2c9bc', '#9e968c', '#585f68', '#edf0f2'];
+  for (let i = 0; i < 4200; i++) {
     const x = rand() * 1024;
     const y = rand() * 1024;
-    const sz = 1.2 + rand() * 4.5;
+    const sz = 1.2 + rand() * 4.8;
     tCol.fillStyle = chipColors[Math.floor(rand() * chipColors.length)];
-    tCol.globalAlpha = 0.35 + rand() * 0.45;
+    tCol.globalAlpha = 0.42 + rand() * 0.48;
     tCol.beginPath();
     tCol.moveTo(x, y);
     tCol.lineTo(x + sz, y + (rand() - 0.5) * sz);
@@ -105,10 +107,10 @@ export function generateProceduralTextures(): ProceduralTextureSet {
   }
   tCol.globalAlpha = 1;
 
-  // Architectural terrazzo brass/grout expansion joints (2x2 large slabs per repeat)
-  tCol.strokeStyle = 'rgba(135, 140, 146, 0.36)';
-  tCol.lineWidth = 2;
-  tRgh.strokeStyle = '#999999';
+  // Architectural terrazzo brass/grout expansion joints
+  tCol.strokeStyle = 'rgba(84, 90, 98, 0.52)';
+  tCol.lineWidth = 2.5;
+  tRgh.strokeStyle = '#a8a8a8';
   tRgh.lineWidth = 3;
   for (const pos of [0, 512]) {
     tCol.beginPath();
@@ -126,7 +128,7 @@ export function generateProceduralTextures(): ProceduralTextureSet {
     tRgh.stroke();
   }
 
-  // 2. Warm Natural Oak Wood Planks (matching reference image honey-oak tone)
+  // 2. Rich Warm Natural Oiled European Oak Planks
   const [oColCanvas, oCol] = createCanvas(1024, 1024);
   const [oBmpCanvas, oBmp] = createCanvas(1024, 1024);
   const [oRghCanvas, oRgh] = createCanvas(1024, 1024);
@@ -135,33 +137,32 @@ export function generateProceduralTextures(): ProceduralTextureSet {
   const plankH = 1024 / plankCount;
   for (let p = 0; p < plankCount; p++) {
     const y0 = p * plankH;
-    // Slight warm natural variation per plank
-    const hueShift = (rand() - 0.5) * 8;
-    const lumShift = (rand() - 0.5) * 14;
-    const r = Math.min(255, Math.max(0, Math.round(202 + lumShift + hueShift * 0.6)));
-    const g = Math.min(255, Math.max(0, Math.round(154 + lumShift * 0.85)));
-    const b = Math.min(255, Math.max(0, Math.round(104 + lumShift * 0.65)));
+    const hueShift = (rand() - 0.5) * 10;
+    const lumShift = (rand() - 0.5) * 18;
+    const r = Math.min(255, Math.max(0, Math.round(176 + lumShift + hueShift * 0.6)));
+    const g = Math.min(255, Math.max(0, Math.round(121 + lumShift * 0.82)));
+    const b = Math.min(255, Math.max(0, Math.round(68 + lumShift * 0.6)));
 
     oCol.fillStyle = `rgb(${r},${g},${b})`;
     oCol.fillRect(0, y0, 1024, plankH);
 
-    const baseRgh = Math.round(92 + (rand() - 0.5) * 18);
+    const baseRgh = Math.round(78 + (rand() - 0.5) * 20);
     oRgh.fillStyle = `rgb(${baseRgh},${baseRgh},${baseRgh})`;
     oRgh.fillRect(0, y0, 1024, plankH);
 
     oBmp.fillStyle = '#808080';
     oBmp.fillRect(0, y0, 1024, plankH);
 
-    // Fine wood grain fibers along X
-    for (let gLine = 0; gLine < 55; gLine++) {
+    // Rich wood grain fibers along X
+    for (let gLine = 0; gLine < 65; gLine++) {
       const gy = y0 + rand() * plankH;
-      const dark = rand() > 0.35;
+      const dark = rand() > 0.32;
       oCol.strokeStyle = dark
-        ? `rgba(${r - 36},${g - 32},${b - 26},${0.12 + rand() * 0.16})`
-        : `rgba(${Math.min(255, r + 24)},${Math.min(255, g + 18)},${Math.min(255, b + 12)},${0.1 + rand() * 0.12})`;
-      oCol.lineWidth = 0.8 + rand() * 2.2;
+        ? `rgba(${Math.max(0, r - 48)},${Math.max(0, g - 42)},${Math.max(0, b - 32)},${0.18 + rand() * 0.22})`
+        : `rgba(${Math.min(255, r + 26)},${Math.min(255, g + 20)},${Math.min(255, b + 12)},${0.12 + rand() * 0.14})`;
+      oCol.lineWidth = 0.9 + rand() * 2.4;
       oCol.beginPath();
-      const waveAmp = 1.2 + rand() * 3.0;
+      const waveAmp = 1.4 + rand() * 3.4;
       const waveFreq = 0.004 + rand() * 0.008;
       const phase = rand() * Math.PI * 2;
       for (let x = 0; x <= 1024; x += 32) {
@@ -171,33 +172,31 @@ export function generateProceduralTextures(): ProceduralTextureSet {
       }
       oCol.stroke();
 
-      oBmp.strokeStyle = dark ? 'rgba(95,95,95,0.22)' : 'rgba(155,155,155,0.18)';
-      oBmp.lineWidth = 1.2;
+      oBmp.strokeStyle = dark ? 'rgba(72,72,72,0.28)' : 'rgba(170,170,170,0.2)';
+      oBmp.lineWidth = 1.4;
       oBmp.beginPath();
       oBmp.moveTo(0, gy);
       oBmp.lineTo(1024, gy);
       oBmp.stroke();
     }
 
-    // Subtle butt-joint seam on each plank
     const jointX = Math.floor((0.15 + rand() * 0.7) * 1024);
-    oCol.strokeStyle = 'rgba(96, 65, 36, 0.38)';
-    oCol.lineWidth = 1.6;
+    oCol.strokeStyle = 'rgba(66, 40, 18, 0.52)';
+    oCol.lineWidth = 1.8;
     oCol.beginPath();
     oCol.moveTo(jointX, y0);
     oCol.lineTo(jointX, y0 + plankH);
     oCol.stroke();
 
-    // Horizontal plank bevel groove
-    oCol.strokeStyle = 'rgba(92, 60, 32, 0.45)';
-    oCol.lineWidth = 2;
+    oCol.strokeStyle = 'rgba(62, 36, 15, 0.62)';
+    oCol.lineWidth = 2.4;
     oCol.beginPath();
     oCol.moveTo(0, y0);
     oCol.lineTo(1024, y0);
     oCol.stroke();
 
-    oBmp.strokeStyle = '#252525';
-    oBmp.lineWidth = 3;
+    oBmp.strokeStyle = '#181818';
+    oBmp.lineWidth = 3.2;
     oBmp.beginPath();
     oBmp.moveTo(0, y0);
     oBmp.lineTo(1024, y0);
@@ -558,89 +557,111 @@ export function generateProceduralTextures(): ProceduralTextureSet {
   bCtx.font = '600 22px -apple-system, sans-serif';
   bCtx.fillText('COLD-PRESSED ORANGE', 256, 134);
 
-  // 11. Procedural Natural Woven Jute / Hessian Textile (Color + Deep Weave Bump)
+  // 11. Procedural Natural Woven Jute / Hessian Textile (High-Contrast Color + Deep Weave Bump)
   const [jColCanvas, jCol] = createCanvas(512, 512);
   const [jBmpCanvas, jBmp] = createCanvas(512, 512);
 
-  jCol.fillStyle = '#9d794c';
+  jCol.fillStyle = '#5c3f20';
   jCol.fillRect(0, 0, 512, 512);
-  jBmp.fillStyle = '#383838';
+  jBmp.fillStyle = '#1a1a1a';
   jBmp.fillRect(0, 0, 512, 512);
 
-  const cell = 16; // 32x32 basket-weave threads per tile
+  const cell = 16;
   const colsCount = 512 / cell;
   for (let row = 0; row < colsCount; row++) {
     for (let col = 0; col < colsCount; col++) {
       const x = col * cell;
       const y = row * cell;
       const isWarpOver = (row + col) % 2 === 0;
-      const tone = (rand() - 0.5) * 26;
-      const r = Math.min(255, Math.max(0, Math.round(196 + tone)));
-      const g = Math.min(255, Math.max(0, Math.round(158 + tone * 0.85)));
-      const b = Math.min(255, Math.max(0, Math.round(104 + tone * 0.65)));
+      const tone = (rand() - 0.5) * 28;
+      const r = Math.min(255, Math.max(0, Math.round(186 + tone)));
+      const g = Math.min(255, Math.max(0, Math.round(140 + tone * 0.85)));
+      const b = Math.min(255, Math.max(0, Math.round(82 + tone * 0.65)));
 
       if (isWarpOver) {
-        // Horizontal yarn strand raised over vertical
         const gCol = jCol.createLinearGradient(x, y, x + cell, y);
-        gCol.addColorStop(0, `rgb(${r - 34},${g - 30},${b - 24})`);
-        gCol.addColorStop(0.5, `rgb(${Math.min(255, r + 16)},${Math.min(255, g + 12)},${Math.min(255, b + 8)})`);
-        gCol.addColorStop(1, `rgb(${r - 34},${g - 30},${b - 24})`);
+        gCol.addColorStop(0, `rgb(${Math.max(0, r - 56)},${Math.max(0, g - 48)},${Math.max(0, b - 36)})`);
+        gCol.addColorStop(0.5, `rgb(${Math.min(255, r + 22)},${Math.min(255, g + 16)},${Math.min(255, b + 10)})`);
+        gCol.addColorStop(1, `rgb(${Math.max(0, r - 56)},${Math.max(0, g - 48)},${Math.max(0, b - 36)})`);
         jCol.fillStyle = gCol;
         jCol.fillRect(x, y + 2, cell, cell - 4);
 
         const gBmp = jBmp.createLinearGradient(x, y, x + cell, y);
-        gBmp.addColorStop(0, '#555555');
-        gBmp.addColorStop(0.5, '#f0f0f0');
-        gBmp.addColorStop(1, '#555555');
+        gBmp.addColorStop(0, '#383838');
+        gBmp.addColorStop(0.5, '#fafafa');
+        gBmp.addColorStop(1, '#383838');
         jBmp.fillStyle = gBmp;
         jBmp.fillRect(x, y + 2, cell, cell - 4);
 
-        // Organic twisted jute sub-fibers
-        jCol.strokeStyle = `rgba(${r - 48},${g - 42},${b - 32},0.35)`;
-        jCol.lineWidth = 1;
+        jCol.strokeStyle = `rgba(${Math.max(0, r - 64)},${Math.max(0, g - 52)},${Math.max(0, b - 38)},0.48)`;
+        jCol.lineWidth = 1.1;
         jCol.beginPath();
-        jCol.moveTo(x, y + cell * 0.42);
-        jCol.lineTo(x + cell, y + cell * 0.56);
+        jCol.moveTo(x, y + cell * 0.4);
+        jCol.lineTo(x + cell, y + cell * 0.58);
         jCol.stroke();
       } else {
-        // Vertical yarn strand raised over horizontal
         const gCol = jCol.createLinearGradient(x, y, x, y + cell);
-        gCol.addColorStop(0, `rgb(${r - 36},${g - 32},${b - 24})`);
-        gCol.addColorStop(0.5, `rgb(${Math.min(255, r + 12)},${Math.min(255, g + 9)},${Math.min(255, b + 5)})`);
-        gCol.addColorStop(1, `rgb(${r - 36},${g - 32},${b - 24})`);
+        gCol.addColorStop(0, `rgb(${Math.max(0, r - 58)},${Math.max(0, g - 50)},${Math.max(0, b - 36)})`);
+        gCol.addColorStop(0.5, `rgb(${Math.min(255, r + 18)},${Math.min(255, g + 14)},${Math.min(255, b + 8)})`);
+        gCol.addColorStop(1, `rgb(${Math.max(0, r - 58)},${Math.max(0, g - 50)},${Math.max(0, b - 36)})`);
         jCol.fillStyle = gCol;
         jCol.fillRect(x + 2, y, cell - 4, cell);
 
         const gBmp = jBmp.createLinearGradient(x, y, x, y + cell);
-        gBmp.addColorStop(0, '#505050');
-        gBmp.addColorStop(0.5, '#e8e8e8');
-        gBmp.addColorStop(1, '#505050');
+        gBmp.addColorStop(0, '#343434');
+        gBmp.addColorStop(0.5, '#f2f2f2');
+        gBmp.addColorStop(1, '#343434');
         jBmp.fillStyle = gBmp;
         jBmp.fillRect(x + 2, y, cell - 4, cell);
 
-        jCol.strokeStyle = `rgba(${r - 45},${g - 40},${b - 30},0.35)`;
-        jCol.lineWidth = 1;
+        jCol.strokeStyle = `rgba(${Math.max(0, r - 60)},${Math.max(0, g - 50)},${Math.max(0, b - 36)},0.48)`;
+        jCol.lineWidth = 1.1;
         jCol.beginPath();
-        jCol.moveTo(x + cell * 0.42, y);
-        jCol.lineTo(x + cell * 0.58, y + cell);
+        jCol.moveTo(x + cell * 0.4, y);
+        jCol.lineTo(x + cell * 0.6, y + cell);
         jCol.stroke();
       }
     }
   }
 
-  // Fine organic stray flax/jute hairs for tactile realism
-  for (let i = 0; i < 650; i++) {
+  for (let i = 0; i < 700; i++) {
     const sx = rand() * 512;
     const sy = rand() * 512;
     const ang = rand() * Math.PI * 2;
     const len = 3 + rand() * 8;
-    jCol.strokeStyle = rand() > 0.5 ? 'rgba(228,198,148,0.32)' : 'rgba(110,80,44,0.32)';
-    jCol.lineWidth = 0.8;
+    jCol.strokeStyle = rand() > 0.5 ? 'rgba(232,196,136,0.38)' : 'rgba(84,56,26,0.42)';
+    jCol.lineWidth = 0.9;
     jCol.beginPath();
     jCol.moveTo(sx, sy);
     jCol.lineTo(sx + Math.cos(ang) * len, sy + Math.sin(ang) * len);
     jCol.stroke();
   }
+
+  // 12. Warm Under-Counter Architectural Cove Glow Decal (cast onto oak platform)
+  const [fgCanvas, fg] = createCanvas(512, 512);
+  const fgGrad = fg.createRadialGradient(256, 256, 128, 256, 256, 252);
+  fgGrad.addColorStop(0, 'rgba(255, 165, 52, 0)');
+  fgGrad.addColorStop(0.28, 'rgba(255, 178, 68, 0.88)');
+  fgGrad.addColorStop(0.46, 'rgba(255, 152, 42, 0.55)');
+  fgGrad.addColorStop(0.75, 'rgba(255, 140, 32, 0.14)');
+  fgGrad.addColorStop(1, 'rgba(255, 140, 32, 0)');
+  fg.fillStyle = fgGrad;
+  fg.fillRect(0, 0, 512, 512);
+
+  // 13. Soft Architectural Ground Contact AO Shadow (grounds platform firmly onto terrazzo)
+  const [aoCanvas, ao] = createCanvas(512, 512);
+  const aoGrad = ao.createRadialGradient(256, 256, 170, 256, 256, 254);
+  aoGrad.addColorStop(0, 'rgba(18, 22, 28, 0.42)');
+  aoGrad.addColorStop(0.62, 'rgba(18, 22, 28, 0.36)');
+  aoGrad.addColorStop(0.8, 'rgba(18, 22, 28, 0.18)');
+  aoGrad.addColorStop(1, 'rgba(18, 22, 28, 0)');
+  ao.fillStyle = aoGrad;
+  ao.fillRect(0, 0, 512, 512);
+
+  const floorGlowRing = new THREE.CanvasTexture(fgCanvas);
+  floorGlowRing.colorSpace = THREE.SRGBColorSpace;
+  const floorContactAO = new THREE.CanvasTexture(aoCanvas);
+  floorContactAO.colorSpace = THREE.SRGBColorSpace;
 
   return {
     terrazzoColor: finalizeTexture(tColCanvas, 12, 12, true),
@@ -661,5 +682,7 @@ export function generateProceduralTextures(): ProceduralTextureSet {
     bottleLabelTexture: finalizeTexture(bCanvas, 1, 1, true),
     juteColor: finalizeTexture(jColCanvas, 1, 1, true),
     juteBump: finalizeTexture(jBmpCanvas, 1, 1, false),
+    floorGlowRing,
+    floorContactAO,
   };
 }

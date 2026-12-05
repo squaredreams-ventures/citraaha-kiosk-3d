@@ -1,8 +1,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { generateProceduralTextures } from './textures';
 import { createKioskMaterials } from './materials';
-import { createAirportEnvironment } from './environment';
+import { createAirportEnvironment, LightingMode } from './environment';
 import {
   buildAllKioskVariations,
   CameraView,
@@ -28,7 +32,7 @@ function init(): void {
   const container = document.getElementById('canvas-container') as HTMLDivElement;
   const hotspotLayer = document.getElementById('hotspot-layer') as HTMLDivElement;
 
-  // 1. WebGLRenderer tuned for realistic architectural lighting & high frame rates
+  // 1. WebGLRenderer calibrated for presentation-grade architectural lighting & contrast
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
     powerPreference: 'high-performance',
@@ -40,22 +44,42 @@ function init(): void {
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  renderer.toneMappingExposure = 1.02;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   container.appendChild(renderer.domElement);
 
-  // 2. Scene & Camera
+  // 2. Scene & Camera (push fog far out so the kiosk has zero pale haze)
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog('#e6ebf0', 22, 74);
+  scene.fog = new THREE.Fog('#cad4df', 34, 98);
 
   const camera = new THREE.PerspectiveCamera(
     42,
     window.innerWidth / window.innerHeight,
     0.1,
-    160
+    165
   );
 
-  // 3. Smooth 360° OrbitControls
+  // 3. HDR Post-Processing Pipeline (MSAA HalfFloat + Selective Optical Bloom + ACES Output)
+  const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
+    type: THREE.HalfFloatType,
+    samples: renderer.capabilities.isWebGL2 ? 4 : 0,
+  });
+  const composer = new EffectComposer(renderer, rt);
+  const renderPass = new RenderPass(scene, camera);
+  composer.addPass(renderPass);
+
+  const bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    0.28, // selective bloom strength (scaled smoothly per lighting mode)
+    0.55, // halo radius
+    0.96  // threshold > 0.95 so only true emissive lights & HDR speculars bloom
+  );
+  composer.addPass(bloomPass);
+
+  const outputPass = new OutputPass();
+  composer.addPass(outputPass);
+
+  // 4. Smooth 360° OrbitControls
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.065;
@@ -65,16 +89,16 @@ function init(): void {
   controls.minDistance = 2.15;
   controls.maxDistance = 17.5;
   controls.minPolarAngle = 0.08;
-  controls.maxPolarAngle = Math.PI / 2 - 0.045; // Never clip below terrazzo floor
+  controls.maxPolarAngle = Math.PI / 2 - 0.045;
   controls.autoRotate = false;
   controls.autoRotateSpeed = 0.55;
 
-  // 4. Procedural PBR Textures, Locked Brand Palette & Airport Atrium Environment
+  // 5. Procedural PBR Textures, Locked Brand Palette & Airport Atrium Environment
   const textures = generateProceduralTextures();
   const mats = createKioskMaterials(textures);
   const env = createAirportEnvironment(scene, renderer, mats);
 
-  // 5. Build All 4 Architectural Variations (Default: 360° Circular Island Pod)
+  // 6. Build All 4 Architectural Variations (Default: 360° Circular Island Pod)
   const animatedDrums: THREE.Object3D[] = [];
   const variations = buildAllKioskVariations(mats, animatedDrums);
   const variationOrder: VariationId[] = ['circular', 'linear', 'wave', 'corner'];
@@ -85,7 +109,10 @@ function init(): void {
   let activePreset: 'overview' | 'customer' | 'barista' | null = 'overview';
   let activeHotspotId: HotspotSpec['id'] | null = null;
   let hotspotsVisible = true;
-  let isNight = false;
+
+  let lightingMode: LightingMode = 'daylight';
+  let goldenFactor = 0;
+  let targetGoldenFactor = 0;
   let nightFactor = 0;
   let targetNightFactor = 0;
   let tween: CameraTween | null = null;
@@ -96,11 +123,10 @@ function init(): void {
   const variationBtns = Array.from(
     document.querySelectorAll<HTMLButtonElement>('[data-variation]')
   );
+  const lightingBtns = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-lighting]')
+  );
   const presetBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-preset]'));
-  const lightingBtn = document.getElementById('btn-lighting') as HTMLButtonElement;
-  const lightingLabel = document.getElementById('lighting-label') as HTMLElement;
-  const lightingIconSun = document.getElementById('icon-sun') as HTMLElement;
-  const lightingIconMoon = document.getElementById('icon-moon') as HTMLElement;
   const hotspotsBtn = document.getElementById('btn-hotspots') as HTMLButtonElement;
   const orbitBtn = document.getElementById('btn-orbit') as HTMLButtonElement;
   const specCard = document.getElementById('spec-card') as HTMLDivElement;
@@ -116,7 +142,6 @@ function init(): void {
   const specNext = document.getElementById('spec-next') as HTMLButtonElement;
   const hintToast = document.getElementById('orbit-hint') as HTMLElement;
 
-  // Stop automated camera tween when user takes manual control
   controls.addEventListener('start', () => {
     tween = null;
     if (hintToast) hintToast.classList.add('hidden-hint');
@@ -181,7 +206,6 @@ function init(): void {
     });
   }
 
-  // Dynamic 3D-projected Hotspot Pin Elements
   interface HotspotPinEl {
     spec: HotspotSpec;
     pos: THREE.Vector3;
@@ -249,6 +273,16 @@ function init(): void {
     }
   }
 
+  function setLightingMode(mode: LightingMode): void {
+    lightingMode = mode;
+    targetGoldenFactor = mode === 'golden' ? 1 : 0;
+    targetNightFactor = mode === 'evening' ? 1 : 0;
+    document.body.classList.toggle('night-mode', mode === 'evening');
+    lightingBtns.forEach((b) => {
+      b.classList.toggle('active', b.dataset.lighting === mode);
+    });
+  }
+
   // Bind Layout Variation Switcher
   variationBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -256,6 +290,14 @@ function init(): void {
       if (id && id !== activeId) {
         selectVariation(id, false);
       }
+    });
+  });
+
+  // Bind 3-Mode Lighting Switcher (Daylight / Golden Hour / Evening)
+  lightingBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.lighting as LightingMode;
+      if (mode) setLightingMode(mode);
     });
   });
 
@@ -272,18 +314,6 @@ function init(): void {
       }
     });
   });
-
-  // Bind Daylight / Evening Terminal Lighting Toggle
-  function toggleLighting(): void {
-    isNight = !isNight;
-    targetNightFactor = isNight ? 1 : 0;
-    document.body.classList.toggle('night-mode', isNight);
-    lightingBtn.classList.toggle('active', isNight);
-    lightingLabel.textContent = isNight ? 'Evening' : 'Daylight';
-    lightingIconSun.style.display = isNight ? 'none' : 'block';
-    lightingIconMoon.style.display = isNight ? 'block' : 'none';
-  }
-  lightingBtn.addEventListener('click', toggleLighting);
 
   // Bind Hotspots Visibility Toggle
   hotspotsBtn.addEventListener('click', () => {
@@ -311,6 +341,7 @@ function init(): void {
   specNext.addEventListener('click', () => stepHotspot(1));
 
   // Keyboard Shortcuts
+  const lightingCycle: LightingMode[] = ['daylight', 'golden', 'evening'];
   window.addEventListener('keydown', (e) => {
     if (e.key === '1') selectVariation('circular');
     else if (e.key === '2') selectVariation('linear');
@@ -332,21 +363,27 @@ function init(): void {
       closeSpecCard();
       flyTo(variations[activeId].cameras.barista);
     } else if (e.key.toLowerCase() === 'l') {
-      toggleLighting();
+      const next = lightingCycle[(lightingCycle.indexOf(lightingMode) + 1) % lightingCycle.length];
+      setLightingMode(next);
     } else if (e.key === 'Escape') {
       closeSpecCard();
     }
   });
 
-  // Initialize Default View (360° Circular Island Pod)
+  // Initialize Default View (360° Circular Island Pod, High-Contrast Daylight)
   selectVariation('circular', true);
-  env.setNightFactor(0);
+  env.setLightingState(0, 0);
+  renderer.shadowMap.needsUpdate = true;
 
   // Resize Handler
   window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(w, h);
+    composer.setSize(w, h);
+    bloomPass.resolution.set(w, h);
   });
 
   // Animation Loop
@@ -368,17 +405,36 @@ function init(): void {
       if (t >= 1) tween = null;
     }
 
-    // Smooth Day <-> Evening lighting crossfade
-    if (Math.abs(nightFactor - targetNightFactor) > 0.001) {
-      nightFactor += (targetNightFactor - nightFactor) * Math.min(1, dt * 4.5);
-      env.setNightFactor(nightFactor);
-      renderer.toneMappingExposure = THREE.MathUtils.lerp(1.06, 1.18, nightFactor);
+    // Smooth Daylight <-> Golden Hour <-> Evening lighting crossfade
+    const gDiff = targetGoldenFactor - goldenFactor;
+    const nDiff = targetNightFactor - nightFactor;
+    if (Math.abs(gDiff) > 0.001 || Math.abs(nDiff) > 0.001) {
+      const step = Math.min(1, dt * 4.5);
+      goldenFactor += gDiff * step;
+      nightFactor += nDiff * step;
+      env.setLightingState(goldenFactor, nightFactor);
+
+      // Update shadow map cleanly as sun angle shifts for Golden Hour
+      renderer.shadowMap.needsUpdate = true;
+
+      // Dynamic presentation exposure & optical bloom per mood
+      renderer.toneMappingExposure = THREE.MathUtils.lerp(
+        THREE.MathUtils.lerp(1.02, 1.06, goldenFactor),
+        1.14,
+        nightFactor
+      );
+      bloomPass.strength = THREE.MathUtils.lerp(
+        THREE.MathUtils.lerp(0.28, 0.4, goldenFactor),
+        0.54,
+        nightFactor
+      );
     }
 
     // Subtle breathing glow on active overhead citrus ring light(s)
     const activeVar = variations[activeId];
-    const baseRingPower = THREE.MathUtils.lerp(5.8, 11.5, nightFactor);
-    const pulse = 1 + Math.sin(elapsed * 1.4) * 0.04;
+    const warmBoost = Math.max(goldenFactor * 0.6, nightFactor);
+    const baseRingPower = THREE.MathUtils.lerp(6.8, 12.5, warmBoost);
+    const pulse = 1 + Math.sin(elapsed * 1.4) * 0.035;
     for (const rl of activeVar.ringLights) {
       rl.intensity = baseRingPower * pulse;
     }
@@ -388,11 +444,10 @@ function init(): void {
       animatedDrums[i].rotation.z += dt * (i % 2 === 0 ? 1.15 : -1.15);
     }
 
-    // Update strolling concourse travelers
     env.update(dt, elapsed);
 
     controls.update();
-    renderer.render(scene, camera);
+    composer.render();
 
     // Project 3D Hotspot Pins into screen space
     if (hotspotsVisible) {

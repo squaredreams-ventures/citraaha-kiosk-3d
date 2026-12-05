@@ -11,10 +11,12 @@ export interface WalkingTraveler {
   direction: 1 | -1;
 }
 
+export type LightingMode = 'daylight' | 'golden' | 'evening';
+
 export interface AirportEnvironmentController {
   group: THREE.Group;
   update: (dt: number, elapsed: number) => void;
-  setNightFactor: (nightFactor: number) => void;
+  setLightingState: (goldenFactor: number, nightFactor: number) => void;
 }
 
 function createAircraft(fuselageMat: THREE.Material, accentMat: THREE.Material, darkMat: THREE.Material): THREE.Group {
@@ -127,53 +129,91 @@ function createTravelerFigure(
   return g;
 }
 
-function createProceduralEnvMap(renderer: THREE.WebGLRenderer, night: boolean): THREE.Texture {
+function createProceduralEnvMap(
+  renderer: THREE.WebGLRenderer,
+  mode: LightingMode
+): THREE.Texture {
   const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
   const envScene = new THREE.Scene();
 
-  const skyGeo = new THREE.SphereGeometry(28, 24, 16);
-  const skyMat = new THREE.MeshBasicMaterial({
-    color: night ? '#111a2e' : '#e8f1fa',
-    side: THREE.BackSide,
-  });
-  envScene.add(new THREE.Mesh(skyGeo, skyMat));
-
-  // Bright window panel light card (curtain wall reflection source)
-  const windowCard = new THREE.Mesh(
-    new THREE.PlaneGeometry(34, 14),
-    new THREE.MeshBasicMaterial({
-      color: night ? '#1f3254' : '#ffffff',
-      side: THREE.DoubleSide,
-    })
+  // Dark-to-mid architectural interior dome so metals & glass have true dark/bright reflection contrast!
+  const domeColor =
+    mode === 'evening' ? '#070b16' : mode === 'golden' ? '#252938' : '#3a4654';
+  envScene.add(
+    new THREE.Mesh(
+      new THREE.SphereGeometry(30, 24, 16),
+      new THREE.MeshBasicMaterial({ color: domeColor, side: THREE.BackSide })
+    )
   );
-  windowCard.position.set(0, 6, -15);
-  envScene.add(windowCard);
 
-  // Warm overhead citrus ring reflection card
+  // High-intensity HDR vertical curtain-wall window light strips (separated by dark mullions!)
+  const winBaseColor =
+    mode === 'evening'
+      ? new THREE.Color('#274372').multiplyScalar(1.8)
+      : mode === 'golden'
+        ? new THREE.Color('#ffb56b').multiplyScalar(4.8)
+        : new THREE.Color('#eef6ff').multiplyScalar(4.5);
+
+  const winMat = new THREE.MeshBasicMaterial({ color: winBaseColor, side: THREE.DoubleSide });
+  for (let i = -3; i <= 3; i++) {
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 13), winMat);
+    strip.position.set(i * 4.4, 5.5, -16);
+    envScene.add(strip);
+  }
+
+  // Secondary side sky fill panel (cool contrast reflection)
+  const sideColor =
+    mode === 'evening'
+      ? new THREE.Color('#1c2a44').multiplyScalar(1.2)
+      : mode === 'golden'
+        ? new THREE.Color('#80a4dc').multiplyScalar(1.9)
+        : new THREE.Color('#c8dff8').multiplyScalar(2.1);
+  const sideCard = new THREE.Mesh(
+    new THREE.PlaneGeometry(24, 10),
+    new THREE.MeshBasicMaterial({ color: sideColor, side: THREE.DoubleSide })
+  );
+  sideCard.rotation.y = Math.PI / 2;
+  sideCard.position.set(17, 5, 2);
+  envScene.add(sideCard);
+
+  // Overhead luminous warm citrus ring reflection disc (makes brushed gold & glass sparkle!)
+  const warmRingColor =
+    mode === 'evening'
+      ? new THREE.Color('#ffaa38').multiplyScalar(4.8)
+      : new THREE.Color('#ffbe52').multiplyScalar(3.4);
   const warmCard = new THREE.Mesh(
-    new THREE.CircleGeometry(6, 24),
-    new THREE.MeshBasicMaterial({
-      color: night ? '#ffb652' : '#ffe3b3',
-      side: THREE.DoubleSide,
-    })
+    new THREE.RingGeometry(2.6, 5.4, 32),
+    new THREE.MeshBasicMaterial({ color: warmRingColor, side: THREE.DoubleSide })
   );
   warmCard.rotation.x = Math.PI / 2;
-  warmCard.position.set(0, 10, 0);
+  warmCard.position.set(0, 10.5, 0);
   envScene.add(warmCard);
 
-  // Floor bounce card
+  // Linear ceiling architectural light ribs
+  const ribCol =
+    mode === 'evening'
+      ? new THREE.Color('#ffd392').multiplyScalar(2.4)
+      : new THREE.Color('#ffffff').multiplyScalar(2.2);
+  const ribMat = new THREE.MeshBasicMaterial({ color: ribCol, side: THREE.DoubleSide });
+  for (const rz of [-7, 0, 7]) {
+    const rib = new THREE.Mesh(new THREE.PlaneGeometry(24, 0.8), ribMat);
+    rib.rotation.x = Math.PI / 2;
+    rib.position.set(0, 13.5, rz);
+    envScene.add(rib);
+  }
+
+  // Ground reflection bounce (rich architectural stone dark-mid tone)
+  const floorCol = mode === 'evening' ? '#121014' : mode === 'golden' ? '#4a3d34' : '#58606a';
   const floorCard = new THREE.Mesh(
-    new THREE.PlaneGeometry(36, 36),
-    new THREE.MeshBasicMaterial({
-      color: night ? '#262428' : '#d2d4d8',
-      side: THREE.DoubleSide,
-    })
+    new THREE.PlaneGeometry(40, 40),
+    new THREE.MeshBasicMaterial({ color: floorCol, side: THREE.DoubleSide })
   );
   floorCard.rotation.x = -Math.PI / 2;
-  floorCard.position.y = -2;
+  floorCard.position.y = -3;
   envScene.add(floorCard);
 
-  const rt = pmrem.fromScene(envScene, 0.04);
+  const rt = pmrem.fromScene(envScene, 0.035);
   pmrem.dispose();
   return rt.texture;
 }
@@ -185,9 +225,10 @@ export function createAirportEnvironment(
 ): AirportEnvironmentController {
   const group = new THREE.Group();
 
-  // Pre-bake Day & Evening PMREM environment maps for realistic reflections
-  const dayEnv = createProceduralEnvMap(renderer, false);
-  const nightEnv = createProceduralEnvMap(renderer, true);
+  // Pre-bake high-contrast HDR reflection probes for Daylight, Golden Hour & Evening
+  const dayEnv = createProceduralEnvMap(renderer, 'daylight');
+  const goldenEnv = createProceduralEnvMap(renderer, 'golden');
+  const nightEnv = createProceduralEnvMap(renderer, 'evening');
   scene.environment = dayEnv;
 
   // Sky gradient backdrop dome
@@ -384,107 +425,151 @@ export function createAirportEnvironment(
     });
   });
 
-  // 6. Architectural Lighting Rig (Daylight Atrium <-> Warm Evening Terminal)
-  const hemiLight = new THREE.HemisphereLight('#f2f7ff', '#dcd3c6', 1.35);
+  // 6. High-Contrast Architectural Lighting Rig (Daylight / Golden Hour / Evening)
+  // Keep hemisphere fill deliberately subdued so shadows stay rich & sculptural!
+  const hemiLight = new THREE.HemisphereLight('#d6e8ff', '#6a5d52', 0.52);
   group.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight('#fff8eb', 2.45);
-  sunLight.position.set(-10, 14, -14);
+  // Primary raking sunlight key streaming diagonally through the tall glass curtain wall
+  const sunLight = new THREE.DirectionalLight('#fff0d6', 3.45);
+  sunLight.position.set(-12, 11.5, -10);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(1024, 1024);
+  sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.near = 2;
   sunLight.shadow.camera.far = 42;
-  const d = 11;
+  const d = 10.5;
   sunLight.shadow.camera.left = -d;
   sunLight.shadow.camera.right = d;
   sunLight.shadow.camera.top = d;
   sunLight.shadow.camera.bottom = -d;
-  sunLight.shadow.bias = -0.0004;
-  sunLight.shadow.normalBias = 0.025;
+  sunLight.shadow.bias = -0.00035;
+  sunLight.shadow.normalBias = 0.022;
+  sunLight.shadow.radius = 2.5;
   group.add(sunLight);
 
-  // Soft interior fill from concourse front side
-  const fillLight = new THREE.DirectionalLight('#eef4ff', 0.95);
-  fillLight.position.set(10, 9, 12);
+  // Subtle cool architectural rim/fill from the concourse side for warm-vs-cool depth
+  const fillLight = new THREE.DirectionalLight('#9ec4f5', 0.62);
+  fillLight.position.set(11, 8, 12);
   group.add(fillLight);
 
-  // Warm ambient kiosk glow accent light
-  const kioskWarmBounce = new THREE.PointLight('#ffaa44', 1.2, 16, 1.5);
-  kioskWarmBounce.position.set(0, 1.2, 0);
+  // Warm ambient golden glow radiating from the kiosk core & under-counter coves
+  const kioskWarmBounce = new THREE.PointLight('#ff9d32', 2.8, 14, 1.6);
+  kioskWarmBounce.position.set(0, 1.35, 0.8);
   group.add(kioskWarmBounce);
+
+  // Dedicated warm front-fascia spotlight grazing the backlit citraaha: signage & oak deck
+  const frontAccent = new THREE.PointLight('#ffb04d', 1.8, 9, 1.8);
+  frontAccent.position.set(0, 0.72, 2.85);
+  group.add(frontAccent);
 
   scene.add(group);
 
-  // Color endpoints for smooth Day <-> Evening interpolation
-  const dayTop = new THREE.Color('#a8cdec');
-  const nightTop = new THREE.Color('#091124');
-  const dayHorizon = new THREE.Color('#f3f6fa');
-  const nightHorizon = new THREE.Color('#1d2a44');
-  const dayGround = new THREE.Color('#cbd2da');
-  const nightGround = new THREE.Color('#111826');
+  // Color endpoints for smooth Daylight <-> Golden Hour <-> Evening interpolation
+  const dayTop = new THREE.Color('#5a98d4');
+  const goldTop = new THREE.Color('#28426e');
+  const nightTop = new THREE.Color('#050914');
 
-  const dayFog = new THREE.Color('#e6ebf0');
-  const nightFog = new THREE.Color('#111722');
+  const dayHorizon = new THREE.Color('#dbe8f5');
+  const goldHorizon = new THREE.Color('#f7a45c');
+  const nightHorizon = new THREE.Color('#131e36');
 
-  const dayHemiSky = new THREE.Color('#f2f7ff');
-  const nightHemiSky = new THREE.Color('#324668');
-  const dayHemiGnd = new THREE.Color('#dcd3c6');
-  const nightHemiGnd = new THREE.Color('#2d2219');
+  const dayGround = new THREE.Color('#9ea7b2');
+  const goldGround = new THREE.Color('#5a493e');
+  const nightGround = new THREE.Color('#0c111c');
 
-  const daySunCol = new THREE.Color('#fff7e8');
-  const nightSunCol = new THREE.Color('#4a6ea8');
+  const dayFog = new THREE.Color('#cad4df');
+  const goldFog = new THREE.Color('#8c6a58');
+  const nightFog = new THREE.Color('#0a101c');
 
-  let currentEnvIsNight = false;
+  const dayHemiSky = new THREE.Color('#d6e8ff');
+  const goldHemiSky = new THREE.Color('#7fa0d4');
+  const nightHemiSky = new THREE.Color('#24385c');
 
-  const setNightFactor = (nf: number) => {
-    const t = THREE.MathUtils.clamp(nf, 0, 1);
+  const dayHemiGnd = new THREE.Color('#6a5d52');
+  const goldHemiGnd = new THREE.Color('#4d3524');
+  const nightHemiGnd = new THREE.Color('#241810');
 
-    skyUniforms.uTopColor.value.lerpColors(dayTop, nightTop, t);
-    skyUniforms.uHorizonColor.value.lerpColors(dayHorizon, nightHorizon, t);
-    skyUniforms.uGroundColor.value.lerpColors(dayGround, nightGround, t);
+  const daySunCol = new THREE.Color('#fff0d6');
+  const goldSunCol = new THREE.Color('#ff9a3d');
+  const nightSunCol = new THREE.Color('#3b609e');
+
+  const daySunPos = new THREE.Vector3(-12, 11.5, -10);
+  const goldSunPos = new THREE.Vector3(-16, 6.2, -11);
+  const nightSunPos = new THREE.Vector3(-10, 13, -12);
+
+  let activeEnvMode: LightingMode = 'daylight';
+
+  const setLightingState = (goldenFactor: number, nightFactor: number) => {
+    const g = THREE.MathUtils.clamp(goldenFactor, 0, 1);
+    const n = THREE.MathUtils.clamp(nightFactor, 0, 1);
+    const warmBoost = Math.max(g * 0.65, n);
+
+    skyUniforms.uTopColor.value.copy(dayTop).lerp(goldTop, g).lerp(nightTop, n);
+    skyUniforms.uHorizonColor.value.copy(dayHorizon).lerp(goldHorizon, g).lerp(nightHorizon, n);
+    skyUniforms.uGroundColor.value.copy(dayGround).lerp(goldGround, g).lerp(nightGround, n);
 
     if (scene.fog instanceof THREE.Fog) {
-      scene.fog.color.lerpColors(dayFog, nightFog, t);
+      scene.fog.color.copy(dayFog).lerp(goldFog, g).lerp(nightFog, n);
     }
 
-    hemiLight.color.lerpColors(dayHemiSky, nightHemiSky, t);
-    hemiLight.groundColor.lerpColors(dayHemiGnd, nightHemiGnd, t);
-    hemiLight.intensity = THREE.MathUtils.lerp(1.35, 0.52, t);
+    hemiLight.color.copy(dayHemiSky).lerp(goldHemiSky, g).lerp(nightHemiSky, n);
+    hemiLight.groundColor.copy(dayHemiGnd).lerp(goldHemiGnd, g).lerp(nightHemiGnd, n);
+    hemiLight.intensity = THREE.MathUtils.lerp(
+      THREE.MathUtils.lerp(0.52, 0.44, g),
+      0.26,
+      n
+    );
 
-    sunLight.color.lerpColors(daySunCol, nightSunCol, t);
-    sunLight.intensity = THREE.MathUtils.lerp(2.45, 0.42, t);
+    sunLight.color.copy(daySunCol).lerp(goldSunCol, g).lerp(nightSunCol, n);
+    sunLight.intensity = THREE.MathUtils.lerp(
+      THREE.MathUtils.lerp(3.45, 3.85, g),
+      0.38,
+      n
+    );
+    sunLight.position.copy(daySunPos).lerp(goldSunPos, g).lerp(nightSunPos, n);
 
-    fillLight.intensity = THREE.MathUtils.lerp(0.95, 0.34, t);
-    kioskWarmBounce.intensity = THREE.MathUtils.lerp(1.2, 3.6, t);
+    fillLight.intensity = THREE.MathUtils.lerp(
+      THREE.MathUtils.lerp(0.62, 0.45, g),
+      0.22,
+      n
+    );
+    kioskWarmBounce.intensity = THREE.MathUtils.lerp(2.8, 5.4, warmBoost);
+    frontAccent.intensity = THREE.MathUtils.lerp(1.8, 3.8, warmBoost);
 
-    ceilingLightMat.emissiveIntensity = THREE.MathUtils.lerp(0.75, 1.8, t);
-    ceilingLightMat.emissive.lerpColors(new THREE.Color('#fff9ee'), new THREE.Color('#ffd394'), t);
-    beaconMat.emissiveIntensity = THREE.MathUtils.lerp(0.2, 4.5, t);
-    tarmacMat.color.lerpColors(new THREE.Color('#b7bcc3'), new THREE.Color('#1f2633'), t);
+    ceilingLightMat.emissiveIntensity = THREE.MathUtils.lerp(0.65, 1.85, warmBoost);
+    ceilingLightMat.emissive.lerpColors(new THREE.Color('#fff5e0'), new THREE.Color('#ffc470'), warmBoost);
+    beaconMat.emissiveIntensity = THREE.MathUtils.lerp(0.3, 5.5, warmBoost);
 
-    const shouldBeNightEnv = t > 0.5;
-    if (shouldBeNightEnv !== currentEnvIsNight) {
-      currentEnvIsNight = shouldBeNightEnv;
-      scene.environment = shouldBeNightEnv ? nightEnv : dayEnv;
+    const dayTarmac = new THREE.Color('#8e959e');
+    const goldTarmac = new THREE.Color('#6b5e58');
+    const nightTarmac = new THREE.Color('#141b26');
+    tarmacMat.color.copy(dayTarmac).lerp(goldTarmac, g).lerp(nightTarmac, n);
+
+    const desiredMode: LightingMode = n > 0.5 ? 'evening' : g > 0.5 ? 'golden' : 'daylight';
+    if (desiredMode !== activeEnvMode) {
+      activeEnvMode = desiredMode;
+      scene.environment =
+        desiredMode === 'evening'
+          ? nightEnv
+          : desiredMode === 'golden'
+            ? goldenEnv
+            : dayEnv;
     }
 
-    mats.updateLightingMode(t);
+    mats.updateLightingMode(g, n);
   };
 
   const update = (dt: number, elapsed: number) => {
     for (const tr of travelers) {
-      const span = tr.endX - tr.startX;
       tr.group.position.x += tr.direction * tr.speed * dt;
       if (tr.direction === 1 && tr.group.position.x > tr.endX) {
         tr.group.position.x = tr.startX;
       } else if (tr.direction === -1 && tr.group.position.x < tr.startX) {
         tr.group.position.x = tr.endX;
       }
-      // Subtle calm walking stride bob
       tr.group.position.y = Math.abs(Math.sin(elapsed * 4.2 + tr.phase * 10)) * 0.025;
-      void span;
     }
   };
 
-  return { group, update, setNightFactor };
+  return { group, update, setLightingState };
 }

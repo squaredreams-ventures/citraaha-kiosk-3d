@@ -290,6 +290,29 @@ function createUnderCounterFridge(width: number, height: number, depth: number, 
   return g;
 }
 
+// Ground architectural contact AO under the oak platform + warm LED floor glow on top of oak deck
+function addGroundContactAndGlow(
+  g: THREE.Group,
+  aoWidth: number,
+  aoDepth: number,
+  glowWidth: number,
+  glowDepth: number,
+  platformH: number,
+  mats: KioskMaterialPalette
+): void {
+  const aoPlane = new THREE.Mesh(new THREE.PlaneGeometry(aoWidth, aoDepth), mats.floorContactAODecal);
+  aoPlane.rotation.x = -Math.PI / 2;
+  aoPlane.position.y = 0.004;
+  aoPlane.renderOrder = 1;
+  g.add(aoPlane);
+
+  const glowPlane = new THREE.Mesh(new THREE.PlaneGeometry(glowWidth, glowDepth), mats.floorGlowDecal);
+  glowPlane.rotation.x = -Math.PI / 2;
+  glowPlane.position.y = platformH + 0.006;
+  glowPlane.renderOrder = 1;
+  g.add(glowPlane);
+}
+
 // ============================================================================
 // VARIATION 1: 360° CIRCULAR ISLAND POD (Primary Hero Layout)
 // ============================================================================
@@ -302,6 +325,9 @@ function buildCircularPod(
   const counterH = 1.02;
   const outerR = 2.18;
   const innerR = 1.62;
+
+  // Ground contact shadow on terrazzo + warm golden under-counter LED spill onto oak deck
+  addGroundContactAndGlow(g, 7.6, 7.6, 6.2, 6.2, platformH, mats);
 
   // 1. Circular Warm Natural Oak Wood Floor Platform with Softly Beveled Edges
   const platShape = new THREE.Shape();
@@ -633,6 +659,8 @@ function buildLinearConcourse(
   const platformH = 0.08;
   const counterH = 1.02;
 
+  addGroundContactAndGlow(g, 8.9, 5.1, 7.6, 3.9, platformH, mats);
+
   // 1. Elongated Pill/Rounded-Rectangle Oak Platform (7.6m x 3.85m)
   const platShape = createRoundedRectShape(7.6, 3.85, 1.55);
   const platGeo = extrudeXZ(platShape, platformH, 0, 0.04, 0.02, 48);
@@ -941,6 +969,8 @@ function buildSculpturalWave(
   const platformH = 0.08;
   const counterH = 1.02;
 
+  addGroundContactAndGlow(g, 8.6, 5.8, 7.1, 4.4, platformH, mats);
+
   // 1. Contoured S-Curve / Kidney-Shaped Warm Oak Wood Platform
   const platPts = createWaveClosedPoints(3.65, 2.25, 84);
   const platShape = shapeFromPoints(platPts);
@@ -1223,6 +1253,8 @@ function buildCompactCorner(
   const g = new THREE.Group();
   const platformH = 0.08;
   const counterH = 1.02;
+
+  addGroundContactAndGlow(g, 5.9, 5.6, 4.7, 4.5, platformH, mats);
 
   // 1. Fitted Compact Rounded-Square / L-Friendly Warm Oak Wood Platform (4.7m x 4.4m)
   const platShape = createRoundedRectShape(4.7, 4.4, 0.95);
